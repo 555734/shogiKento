@@ -84,6 +84,11 @@ targets:
     platform: iOS
     sources:
       - path: UITests
+      # Records pasted by the 成績分析 flow (shared with Android's tests).
+      - path: ../native-three-minute/tests/fixtures/analysis_games.txt
+        buildPhase: resources
+      - path: ../native-three-minute/tests/fixtures/shogi_quest_79.kif
+        buildPhase: resources
     dependencies:
       - target: BeniShogi
 schemes:

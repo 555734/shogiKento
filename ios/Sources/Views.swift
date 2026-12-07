@@ -251,13 +251,24 @@ struct MoveLineRow:View {
 }
 struct ArchiveView:View {
     @EnvironmentObject var model:AppModel
+    @State private var analysis=false
+    @State private var picked:String?
     var body:some View {ScrollView{VStack(alignment:.leading,spacing:12){
+        Button{analysis=true}label:{Text("成績分析（勝率・手数・先後）").frame(maxWidth:.infinity)}.buttonStyle(LacquerButtonStyle(kind:.primary,size:16,minHeight:48)).accessibilityIdentifier("open_analysis")
         if model.records.isEmpty{Text("まだ棋譜がありません。取り込みや対局をすると自動保存されます。").padding()}
         if model.damagedRecords>0{Text("読み込めない棋譜が\(model.damagedRecords)件あります。").foregroundStyle(.orange)}
         ForEach(model.records){r in Button{if model.session.study.moves>0{model.archiveOffer=r}else{model.open(r)}}label:{VStack(alignment:.leading,spacing:7){Text("\(r.source=="match" ? "対局":"コピー") · \(r.title)").font(AppFonts.style(20,.title3,bold:true));Text("\(r.sente) 対 \(r.gote)");Text("\(r.moves)手 · \(r.result)");Text(r.created,style:.date).font(AppFonts.style(12,.caption))}.frame(maxWidth:.infinity,alignment:.leading).padding(16).foregroundStyle(Color(red:0.25,green:0.14,blue:0.07)).background(LinearGradient(colors:[cream,gold],startPoint:.leading,endPoint:.trailing)).clipShape(RoundedRectangle(cornerRadius:12))}.accessibilityIdentifier("record_\(r.id)")}
         TestAdSlot(placement:"archive")
         Text("端末内に保存されています。棋譜を選ぶと検討で開きます。").font(AppFonts.style(12,.caption)).foregroundStyle(.secondary)
-    }.padding(16).frame(maxWidth:650).frame(maxWidth:.infinity)}}
+    }.padding(16).frame(maxWidth:650).frame(maxWidth:.infinity)}
+        // 成績分析 hands back the record to open; it opens like a tap on the archive list once the sheet is gone.
+        .sheet(isPresented:$analysis,onDismiss:openPicked){RecordAnalysisView(records:model.records){picked=$0}}
+    }
+    func openPicked(){
+        guard let id=picked else{return};picked=nil
+        guard let r=model.records.first(where:{$0.id==id}) else{return}
+        if model.session.study.moves>0{model.archiveOffer=r}else{model.open(r)}
+    }
 }
 struct PasteView:View {
     var onLoad:(String)->Void

@@ -324,6 +324,63 @@ public final class NativeSmokeTest extends Instrumentation {
   main(()->activity.finish());waitForIdleSync();activity=(MainActivity)startActivitySync(intent);v=activity.view;waitForIdleSync();page=archivePage();final RecordArchiveActivity restored=page;main(()->{check(restored.records.stream().anyMatch(r->r.id.equals(importedId)),"copied record remains after activity restart");check(restored.records.stream().anyMatch(r->r.id.equals(matchId)&&r.result.contains("投了")),"completed match remains after activity restart");});screenshot("40_archive_restored.png");main(()->restored.onBackPressed());waitForIdleSync();
   try(PrintWriter evidence=new PrintWriter(new File(getTargetContext().getExternalFilesDir(null),"record_archive.txt"))){evidence.println("PASS native archive page, empty state, clipboard Quest 79 plies auto-save with player headers, duplicate suppression, cancel/open replacement, all 80 reopened boards/hands, continuous native AI, immutable archived original, actual human+CPU match autosave, paused browsing, match reopen and initial/final navigation, resumable match independence, resignation/restart retention, immediate timeout save, restart and archive list persistence. Emulator API35; physical phone not tested.");}
  }
+ /** A real touch at (x, y) of the analysis charts (400-unit space), scrolled into view first. */
+ void analysisTap(RecordAnalysisActivity a,float x,float y){
+  main(()->a.scroll.scrollTo(0,Math.max(0,Math.round(y*a.chart.scale-a.scroll.getHeight()/2f))));waitForIdleSync();
+  float[] xy=new float[2];main(()->{int[] at=new int[2];a.chart.getLocationOnScreen(at);xy[0]=at[0]+x*a.chart.scale;xy[1]=at[1]+y*a.chart.scale;});
+  long t=SystemClock.uptimeMillis();MotionEvent down=MotionEvent.obtain(t,t,MotionEvent.ACTION_DOWN,xy[0],xy[1],0);down.setSource(InputDevice.SOURCE_TOUCHSCREEN);check(getUiAutomation().injectInputEvent(down,true),"analysis touch down");down.recycle();SystemClock.sleep(40);
+  MotionEvent up=MotionEvent.obtain(t,SystemClock.uptimeMillis(),MotionEvent.ACTION_UP,xy[0],xy[1],0);up.setSource(InputDevice.SOURCE_TOUCHSCREEN);check(getUiAutomation().injectInputEvent(up,true),"analysis touch up");up.recycle();waitForIdleSync();
+ }
+ AlertDialog analysisDialog(RecordAnalysisActivity a,String what){long end=SystemClock.elapsedRealtime()+10000;AlertDialog[] d=new AlertDialog[1];while(SystemClock.elapsedRealtime()<end){main(()->d[0]=a.dialog!=null&&a.dialog.isShowing()?a.dialog:null);if(d[0]!=null)return d[0];SystemClock.sleep(40);}check(false,"analysis dialog shown: "+what);return null;}
+ RecordArchiveActivity lastArchive;
+ RecordAnalysisActivity openAnalysis()throws Exception{
+  RecordArchiveActivity page=archivePage();lastArchive=page;ActivityMonitor monitor=addMonitor(RecordAnalysisActivity.class.getName(),null,false);nativeControlTap(page.analysis,.5f);Activity opened=waitForMonitorWithTimeout(monitor,5000);removeMonitor(monitor);
+  check(opened instanceof RecordAnalysisActivity,"archive button opens 成績分析");RecordAnalysisActivity a=(RecordAnalysisActivity)opened;
+  long end=SystemClock.elapsedRealtime()+15000;boolean[] loaded=new boolean[1];while(SystemClock.elapsedRealtime()<end){main(()->loaded[0]=a.loaded);if(loaded[0])break;SystemClock.sleep(50);}check(loaded[0],"analysis reads the archive in the background");waitForIdleSync();return a;
+ }
+ /** 成績分析 of copied records: the 26 games of tests/fixtures/analysis_games.txt (the JVM KifuTest checks the same numbers) join the Quest copies and matches of the archive. */
+ void recordAnalysisTests()throws Exception{
+  String all;try(InputStream in=getContext().getAssets().open("analysis_games.txt")){all=new String(in.readAllBytes(),java.nio.charset.StandardCharsets.UTF_8);}
+  ArrayList<String> games=new ArrayList<>();for(String g:all.split("=====\n"))if(!g.trim().isEmpty())games.add(g);check(games.size()==26,"26 analysis fixtures");
+  RecordStore store=new RecordStore(new File(getTargetContext().getFilesDir(),"records"));ArrayList<SavedRecord> saved=new ArrayList<>();for(String g:games){SavedRecord r=SavedRecord.imported(KifRecord.parse(g));store.save(r);saved.add(r);}
+  SavedRecord loss=saved.get(0);check(loss.sente.startsWith("kento_k")&&loss.positions.size()==87,"first fixture: kento_k loses in 86 moves");
+  getTargetContext().getSharedPreferences(RecordAnalysisActivity.PREFS,Context.MODE_PRIVATE).edit().clear().commit();
+  CoffeeBilling coffee=activity.coffee;main(()->coffee.backgrounded=false);
+  RecordAnalysisActivity a=openAnalysis();main(()->check(!coffee.backgrounded,"opening analysis from the archive is not counted as leaving the app"));
+  // No account yet: the picker opens by itself with the names written in the records, most frequent first.
+  AlertDialog names=analysisDialog(a,"account picker");
+  main(()->{check(a.accountNames.size()>5&&a.accountNames.get(0).equals("kento_k")&&a.accountNames.contains("Kento24")&&a.accountNames.contains("ppap99"),"picker lists the names of the records: "+a.accountNames);check(a.stats.mine.isEmpty()&&a.stats.records==27&&a.stats.duplicates>0,"nothing counted before choosing; Quest copies counted once: "+a.stats.records+"/"+a.stats.duplicates);check(a.chart.getContentDescription().toString().contains("未設定"),"empty summary asks for the name");});
+  screenshot("50_analysis_accounts.png");
+  main(()->{for(int i=0;i<a.accountNames.size();i++){String n=a.accountNames.get(i);a.accountBoxes.get(i).setChecked(n.equals("kento_k")||n.equals("Kento24")||n.equals("kento_81")||n.equals("kento_q"));}a.accountManual.setText("kento_l");names.getButton(AlertDialog.BUTTON_POSITIVE).performClick();});waitForIdleSync();
+  main(()->{KifuStats s=a.stats;check(s.accounts.size()==5&&s.accounts.contains("kento_l"),"checked names plus the typed one: "+s.accounts);
+   check(s.mine.size()==24&&s.all.wins==9&&s.all.losses==13&&s.all.draws==1&&s.all.other==1,"own record 9-13-1-1 from 24 games: "+s.all.wins+"-"+s.all.losses);check(KifuStats.percent(s.all.rate()).equals("40.9%"),"win rate 40.9%");
+   check(s.sente.wins==6&&s.sente.losses==6&&s.gote.wins==3&&s.gote.losses==7,"sente 6-6 and gote 3-7");check(s.unmatched==3&&s.records==27,"other people's copies listed, not counted");
+   check(Arrays.equals(s.lossBuckets,new int[]{0,1,3,5,3,1,0,0})&&Arrays.equals(s.winBuckets,new int[]{0,3,2,2,1,1,0,0}),"wins and losses by number of moves");check(s.lossReasons.get("投了")==10&&s.lossReasons.get("時間切れ")==3,"how losses ended");
+   check(a.chart.getContentDescription().toString().contains("勝率40.9%")&&a.status.getText().toString().contains("27局"),"summary spoken; status counts copied games only");});
+  check(getTargetContext().getSharedPreferences(RecordAnalysisActivity.PREFS,Context.MODE_PRIVATE).getString("accounts","").split("\n").length==5,"account names saved");
+  screenshot("51_analysis_summary.png");
+  main(()->a.scroll.scrollTo(0,Math.round(a.chart.yMoves*a.chart.scale)));waitForIdleSync();screenshot("52_analysis_moves_reasons.png");
+  main(()->a.scroll.scrollTo(0,Math.round(a.chart.yTrend*a.chart.scale)));waitForIdleSync();screenshot("53_analysis_trend_events.png");
+  // Tapping an event row narrows the page to it.
+  String[] event=new String[1];float[] eventY=new float[1];main(()->{event[0]=a.chart.groupNames.get(0);eventY[0]=a.chart.yGroups+36+AnalysisView.GROUP_ROW/2;});check(event[0].equals("将棋ウォーズ(10分切れ負け)"),"largest event first: "+event[0]);
+  analysisTap(a,200,eventY[0]);main(()->{check(a.filter.equals("event:将棋ウォーズ(10分切れ負け)")&&a.stats.mine.size()==7&&a.stats.all.wins==3&&a.stats.all.losses==4,"event row narrows to 3-4: "+a.filter);check(a.filterButton.getText().toString().equals("絞り込み中"),"filter shown on the button");});screenshot("54_analysis_event_filter.png");
+  main(()->a.filterDialog());AlertDialog sites=analysisDialog(a,"filter");main(()->{android.widget.ListView list=sites.getListView();int wars=-1;for(int i=0;i<list.getCount();i++)if(String.valueOf(list.getItemAtPosition(i)).startsWith("サイト：将棋ウォーズ"))wars=i;check(wars>0,"site filter offered");list.performItemClick(null,wars,wars);});waitForIdleSync();
+  main(()->check(a.filter.equals("site:将棋ウォーズ")&&a.stats.mine.size()==10&&a.stats.all.wins==4&&a.stats.all.losses==6,"site filter 4-6"));
+  main(()->a.filterDialog());AlertDialog reset=analysisDialog(a,"filter reset");main(()->reset.getListView().performItemClick(null,0,0));waitForIdleSync();main(()->check(a.filter.isEmpty()&&a.stats.mine.size()==24,"すべての棋譜 restores all games"));
+  // A row opens the details; 検討で開く opens the copied game in the study through the archive page.
+  float[] rowY=new float[1];main(()->{int index=-1;for(int i=0;i<a.stats.listed.size();i++)if(a.stats.listed.get(i).id.equals(loss.id))index=i;check(index>=0,"copied game listed");rowY[0]=a.chart.rowY(index);});
+  analysisTap(a,200,rowY[0]);AlertDialog detail=analysisDialog(a,"record details");
+  main(()->{String m=((android.widget.TextView)detail.findViewById(android.R.id.message)).getText().toString();check(m.contains("hayabusa_77")&&m.contains("自分の結果：負け")&&m.contains("86手"),"row opens its details: "+m);});screenshot("55_analysis_detail.png");
+  main(()->detail.getButton(AlertDialog.BUTTON_POSITIVE).performClick());
+  // A study already in progress is replaced only after the usual confirmation.
+  long end=SystemClock.elapsedRealtime()+10000;boolean[] state=new boolean[2];while(SystemClock.elapsedRealtime()<end){main(()->{AlertDialog d=activity.choiceDialog;state[0]=d!=null&&d.isShowing()&&d.getButton(AlertDialog.BUTTON_POSITIVE)!=null&&"開く".contentEquals(d.getButton(AlertDialog.BUTTON_POSITIVE).getText());state[1]=v.mode==MainActivity.STUDY&&v.evalHistory.cursor==86;});if(state[0]||state[1])break;SystemClock.sleep(40);}
+  main(()->check(a.isFinishing()||a.isDestroyed(),"analysis page closes after 検討で開く"));if(state[0])clickDialog("開く");awaitImported(86);
+  main(()->check(EvaluationHistory.key(v.game).equals(loss.positions.get(86))&&v.evalHistory.points.size()==87,"検討で開く opens the copied game at its final position with all moves"));
+  // The names are kept: the next visit opens on the results without asking.
+  RecordAnalysisActivity again=openAnalysis();SystemClock.sleep(600);main(()->{check(again.dialog==null&&again.stats.mine.size()==24&&again.accounts.size()==5,"saved names reused");check(!coffee.backgrounded,"sub pages never count as a new launch");});
+  main(()->again.finish());waitForIdleSync();RecordArchiveActivity below=lastArchive;main(()->below.onBackPressed());waitForIdleSync();home();
+  try(PrintWriter evidence=new PrintWriter(new File(getTargetContext().getExternalFilesDir(null),"record_analysis.txt"))){evidence.println("PASS 成績分析 of copied records on the emulator: 26 KIF fixtures (Wars/24/81Dojo/Quest/lishogi/pro/plain) saved through the real importer and archive with the Quest copies and in-app matches; archive button opens the page without counting a new launch; first visit opens the name picker listing the names in the records (most frequent first); 4 checked names + 1 typed name saved; 24 own games 9-13-1-1, win rate 40.9%, sente 6-6, gote 3-7, losses/wins by moves, how games ended; Quest duplicates counted once; other people's copies listed but not counted; real touch on the event row narrows to 3-4; site filter 4-6 and reset; real touch on a list row opens the details; 検討で開く opens the 86-move game in the study at its final position; saved names reused on the next visit. Physical phone not tested.");}
+ }
  void nativeControlTap(View target,float fraction)throws Exception{
   float[] xy=new float[2];main(()->{int[] location=new int[2];target.getLocationOnScreen(location);xy[0]=location[0]+target.getPaddingLeft()+(target.getWidth()-target.getPaddingLeft()-target.getPaddingRight())*fraction;xy[1]=location[1]+target.getHeight()/2f;});long t=SystemClock.uptimeMillis();MotionEvent down=MotionEvent.obtain(t,t,MotionEvent.ACTION_DOWN,xy[0],xy[1],0);down.setSource(InputDevice.SOURCE_TOUCHSCREEN);check(getUiAutomation().injectInputEvent(down,true),"native settings touch down");down.recycle();SystemClock.sleep(40);MotionEvent up=MotionEvent.obtain(t,SystemClock.uptimeMillis(),MotionEvent.ACTION_UP,xy[0],xy[1],0);up.setSource(InputDevice.SOURCE_TOUCHSCREEN);check(getUiAutomation().injectInputEvent(up,true),"native settings touch up");up.recycle();waitForIdleSync();
  }
@@ -486,7 +543,7 @@ public final class NativeSmokeTest extends Instrumentation {
   main(()->{v.restart();v.started=true;v.clock.resume(SystemClock.elapsedRealtime(),true);v.invalidate();});ready();uniformPieces();screenshot("04_enlarged_native_ai.png");screenshot("20_reference_match_layout.png");
   OnlineSmoke.run(this);
   try(PrintWriter audio=new PrintWriter(new File(getTargetContext().getExternalFilesDir(null),"placement_audio.txt"))){audio.println("PASS native SoundPool decoded placement WAV; study/match/human/CPU/capture/drop accepted playback once each; selection/illegal/background silent. Last active player streams accepted: "+v.sounds.playCount);}
-  clipboardTests(intent);archiveTests(intent);variationTests(intent);moveEffectTests();matchOptionsTests(intent);adTests(intent);coffeeTests();out.putString("stream","PASS native instrumentation: "+assertions+" assertions; UI screenshots saved");finish(Activity.RESULT_OK,out);
+  clipboardTests(intent);archiveTests(intent);variationTests(intent);moveEffectTests();matchOptionsTests(intent);adTests(intent);coffeeTests();recordAnalysisTests();out.putString("stream","PASS native instrumentation: "+assertions+" assertions; UI screenshots saved");finish(Activity.RESULT_OK,out);
  }catch(Throwable t){try{screenshot("99_failure.png");}catch(Throwable ignored){}android.util.Log.e("NativeSmokeTest","FAIL",t);out.putString("stream","FAIL: "+t);finish(Activity.RESULT_CANCELED,out);}}
 }
 

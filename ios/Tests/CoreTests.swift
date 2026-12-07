@@ -105,6 +105,37 @@ final class CoreTests:XCTestCase {
         XCTAssertEqual(illegalTurn.analysisProblem,"手番ではない側の玉に王手がかかっています")
         XCTAssertThrowsError(try Rules.legal(illegalTurn))
     }
+    /// 成績分析 on the real importer and archive: the 26 games of tests/fixtures/analysis_games.txt (Android's
+    /// KifuTest uses the same file and numbers) plus the Quest record, a CPU match and a copy without its text.
+    func testRecordAnalysisOfArchivedCopies()throws {
+        let url=try XCTUnwrap(Bundle(for:Self.self).url(forResource:"analysis_games",withExtension:"txt"))
+        let games=try String(contentsOf:url,encoding:.utf8).components(separatedBy:"=====\n").filter{!$0.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty}
+        XCTAssertEqual(games.count,26)
+        let dir=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString),store=try RecordStore(root:dir)
+        defer{try? FileManager.default.removeItem(at:dir)}
+        let moves=[86,71,104,58,123,47,139,95,64,81,112,77,150,66,39,98,54,117,73,91,91,109,88,57,121,45]
+        for (i,game) in games.enumerated(){let r=try KifParser.parse(game);XCTAssertEqual(r.moves,moves[i],"game \(i)");try store.save(r)}
+        try store.save(try KifParser.parse(String(contentsOf:fixture("kif"),encoding:.utf8)))
+        var match=GameRecord();let p=try Position(),move=try XCTUnwrap(try Rules.legal(p).first);match.positions.append(try Rules.apply(p,move).sfen);match.labels.append("1手目");match.result="投了";try store.save(match)
+        var legacy=GameRecord();legacy.id="legacy-copy";legacy.source="import";legacy.original="";try store.save(legacy)
+        let (entries,withoutText)=KifuStats.entries(try store.list())
+        XCTAssertEqual(entries.count,27);XCTAssertEqual(withoutText,1)
+        let accounts=["kento_k","Kento24","kento_81","kento_q","kento_l"],s=KifuStats(entries,accounts:accounts,filter:"")
+        XCTAssertEqual(s.records,27);XCTAssertEqual(s.mine.count,24);XCTAssertEqual(s.unmatched,3)
+        XCTAssertEqual("\(s.all.wins)-\(s.all.losses)-\(s.all.draws)-\(s.all.other)","9-13-1-1");XCTAssertEqual(KifuStats.percent(s.all.rate),"40.9%")
+        XCTAssertEqual("\(s.sente.wins)-\(s.sente.losses)-\(s.sente.draws)-\(s.sente.other)","6-6-1-1");XCTAssertEqual("\(s.gote.wins)-\(s.gote.losses)-\(s.gote.draws)-\(s.gote.other)","3-7-0-0")
+        XCTAssertEqual(s.lossBuckets,[0,1,3,5,3,1,0,0]);XCTAssertEqual(s.winBuckets,[0,3,2,2,1,1,0,0])
+        XCTAssertEqual(s.lossReasons.map{"\($0.0)=\($0.1)"},["投了=10","時間切れ=3"]);XCTAssertEqual(s.winReasons.map{"\($0.0)=\($0.1)"},["投了=7","時間切れ=1","詰み=1"])
+        XCTAssertEqual(s.rollingRates.count,22);XCTAssertEqual(s.firstDate,"2026/08/18 21:03");XCTAssertEqual(s.lastDate,"2026/11/28 20:08")
+        XCTAssertEqual(s.groups.first?.0,"将棋ウォーズ(10分切れ負け)")
+        let wars=KifuStats(entries,accounts:accounts,filter:"site:将棋ウォーズ");XCTAssertEqual("\(wars.all.wins)-\(wars.all.losses)","4-6")
+        XCTAssertEqual(KifuStats.candidateNames(entries).first?.0,"kento_k")
+        // The mate without a written result (game 20) is a win through the importer's own result.
+        let mate=try XCTUnwrap(entries.first{$0.game.black.hasPrefix("kento_q(1698)")});XCTAssertEqual(mate.game.outcome,.blackWin);XCTAssertEqual(mate.game.reason,"詰み")
+        let defaults=try XCTUnwrap(UserDefaults(suiteName:"analysis-test-"+UUID().uuidString))
+        AnalysisSettings.save(accounts:accounts,filter:"event:x",defaults);XCTAssertEqual(AnalysisSettings.accounts(defaults),accounts);XCTAssertEqual(AnalysisSettings.filter(defaults),"event:x")
+        AnalysisSettings.reset(defaults);XCTAssertTrue(AnalysisSettings.accounts(defaults).isEmpty)
+    }
     func testDurableIndependentArchive()throws {
         let dir=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString),store=try RecordStore(root:dir)
         defer{try? FileManager.default.removeItem(at:dir)}

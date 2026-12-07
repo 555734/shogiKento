@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 final class FlowTests:XCTestCase {
     override func setUp(){super.setUp();continueAfterFailure=false}
     func testCandidateArrowsAndBoardInput()throws {
@@ -49,6 +50,38 @@ final class FlowTests:XCTestCase {
         expectation(for:NSPredicate(format:"label CONTAINS %@","負け・投了"),evaluatedWith:status);waitForExpectations(timeout:10);XCTAssertTrue(app.buttons["online_rematch"].exists)
         let change=app.descendants(matching:.any)["online_rating_change"];XCTAssertTrue(change.waitForExistence(timeout:5));XCTAssertTrue(app.buttons["online_lobby"].exists);XCTAssertTrue(change.label.hasPrefix("レート 1500 → "),change.label);shot("22-online-result")
         tap("home",app);XCTAssertTrue(app.buttons["mode_study"].waitForExistence(timeout:10))
+    }
+    /// 成績分析 on copied records: three Shogi Wars games pasted through the real pasteboard and the archive, the
+    /// account picked from the names written in them, the numbers checked (2 wins 1 loss) and a record opened in the study mode.
+    func testRecordAnalysisFromCopiedRecords()throws {
+        let bundle=Bundle(for:Self.self)
+        let games=try String(contentsOf:XCTUnwrap(bundle.url(forResource:"analysis_games",withExtension:"txt")),encoding:.utf8).components(separatedBy:"=====\n").filter{!$0.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty}
+        // Other flows paste the Quest record the workflow put on the pasteboard: put it back afterwards.
+        defer{if let quest=bundle.url(forResource:"shogi_quest_79",withExtension:"kif"),let text=try? String(contentsOf:quest,encoding:.utf8){UIPasteboard.general.string=text}}
+        let app=XCUIApplication();app.launchArguments=["-ads-fixture","-coffee-test-suppress","-analysis-reset"];app.launch()
+        for index in [0,3,4] {
+            UIPasteboard.general.string=games[index]
+            tap("open_paste",app);tap("system_paste",app);tap("load_kif",app)
+            XCTAssertTrue(app.alerts.buttons["検討する"].waitForExistence(timeout:15));app.alerts.buttons["検討する"].tap()
+            XCTAssertTrue(app.staticTexts["study_ply"].waitForExistence(timeout:15));tap("home",app)
+        }
+        tap("open_archive",app);tap("open_analysis",app)
+        // No account yet: the picker opens by itself with the names of the records, most frequent first.
+        XCTAssertTrue(app.buttons["account_save"].waitForExistence(timeout:15));let me=app.switches["account_kento_k"];XCTAssertTrue(me.waitForExistence(timeout:5))
+        if (me.value as? String) != "1"{me.coordinate(withNormalizedOffset:CGVector(dx:0.93,dy:0.5)).tap()};XCTAssertEqual(me.value as? String,"1");shot("20-analysis-accounts")
+        tap("account_save",app)
+        let rate=app.staticTexts["analysis_rate"];XCTAssertTrue(rate.waitForExistence(timeout:10));XCTAssertEqual(rate.label,"66.7%")
+        XCTAssertTrue(app.descendants(matching:.any)["analysis_sente"].label.contains("50.0%"));XCTAssertTrue(app.descendants(matching:.any)["analysis_gote"].label.contains("100.0%"));shot("21-analysis-summary")
+        app.swipeUp();shot("22-analysis-charts");app.swipeUp();shot("23-analysis-trend")
+        let row=app.buttons.matching(NSPredicate(format:"identifier == %@ AND label CONTAINS %@","analysis_row","hayabusa_77")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout:5));for _ in 0..<8{if row.isHittable{break};app.swipeUp()}
+        XCTAssertTrue(row.label.hasPrefix("負け"));shot("24-analysis-list");row.tap()
+        XCTAssertTrue(app.alerts.buttons["検討で開く"].waitForExistence(timeout:5));shot("25-analysis-detail");app.alerts.buttons["検討で開く"].tap()
+        if app.alerts.buttons["開く"].waitForExistence(timeout:5){app.alerts.buttons["開く"].tap()}
+        let ply=NSPredicate(format:"label == %@","86手目");expectation(for:ply,evaluatedWith:app.staticTexts["study_ply"]);waitForExpectations(timeout:15)
+        // The names are kept: the page opens on the results next time.
+        tap("home",app);tap("open_archive",app);tap("open_analysis",app);XCTAssertTrue(app.staticTexts["analysis_rate"].waitForExistence(timeout:10));XCTAssertFalse(app.buttons["account_save"].exists)
+        tap("analysis_close",app)
     }
     func shot(_ name:String){let image=XCTAttachment(screenshot:XCUIApplication().screenshot());image.name=name;image.lifetime = .keepAlways;add(image)}
     func tap(_ id:String,_ app:XCUIApplication,timeout:Double=15){let button=app.buttons[id];XCTAssertTrue(button.waitForExistence(timeout:timeout),id);button.tap()}

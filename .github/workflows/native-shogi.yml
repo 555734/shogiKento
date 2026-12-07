@@ -36,6 +36,9 @@ jobs:
           java -cp test-classes com.presentsoft.shogi3minutes.KifRecordTest tests/fixtures/shogi_quest_79.kif outputs/kif_positions.txt | tee outputs/kif_import_host.txt
           javac -cp test-classes -d test-classes tests/VariationHistoryTest.java
           java -cp test-classes com.presentsoft.shogi3minutes.VariationHistoryTest | tee outputs/variation_history.txt
+          # 成績分析: metadata and personal results of copied KIF records (same fixture and numbers as the iOS tests).
+          javac -encoding UTF-8 -implicit:class -cp test-classes -sourcepath app/src/main/java -d test-classes tests/KifuTest.java
+          java -cp test-classes com.presentsoft.shogi3minutes.KifuTest tests/fixtures | tee outputs/record_analysis_host.txt
           java -cp test-classes com.presentsoft.shogi3minutes.StudyHistoryTest | tee outputs/graph_history.txt
           java -cp test-classes com.presentsoft.shogi3minutes.ProtocolTest tests/fake_usi.py | tee outputs/protocol.txt
           java -cp test-classes com.presentsoft.shogi3minutes.RulesTest | tee outputs/rules.txt

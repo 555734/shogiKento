@@ -1,0 +1,300 @@
+import Foundation
+#if canImport(CryptoKit)
+import CryptoKit
+#endif
+
+/// Metadata of a copied KIF record: players, date, event, place, time control, opening, number of
+/// moves and the result. Same rules as Android's KifuParser.java.
+struct KifuGame: Equatable {
+    static let black=1,white = -1
+    enum Outcome: Int {case unknown=0,blackWin=1,whiteWin=2,draw=3,aborted=4}
+    var black="",white="",event="",site="",timeControl="",opening="",dateText=""
+    /// yyyyMMddHHmmss, 0 when the record has no date.
+    var dateKey: Int64=0
+    /// Moves actually played (terminal entries such as 投了 are not moves).
+    var moves=0
+    var outcome=Outcome.unknown
+    var reason=""
+    var service=""
+    var fingerprint=""
+    var winnerSide: Int {outcome == .blackWin ? 1:outcome == .whiteWin ? -1:0}
+    func player(_ side:Int)->String {side==1 ? black:white}
+    /// Group of the per-event table: the 棋戦 line, else the service, else 棋戦不明.
+    var group: String {!event.isEmpty ? event:!service.isEmpty ? service:"棋戦不明"}
+    static func sideName(_ side:Int)->String {side==1 ? "先手":"後手"}
+}
+
+enum KifuMeta {
+    private static let terminals=["投了","中断","持将棋","千日手","詰み","切れ負け","時間切れ","反則勝ち","反則負け","入玉勝ち","宣言勝ち","不戦勝","不戦敗","トライ"]
+    private static func regex(_ pattern:String)->NSRegularExpression {try! NSRegularExpression(pattern:pattern)}
+    private static let move=regex(#"^(\d+)\s+(\S.*)$"#),time=regex(#"\s*\(\s*\d+\s*:.*$"#),spaces=regex(#"\s+"#),made=regex(#"^まで\s*(\d+)\s*手(.*)$"#)
+    private static let madeSide=regex(#"(先手|後手|下手|上手|▲|△|☗|☖)の?([^。、]*?)(勝ち|勝|負け|負)"#)
+    private static let date=regex(#"(\d{4})\s*[/\-年.]\s*(\d{1,2})\s*[/\-月.]\s*(\d{1,2})(?:\s*日)?(?:\s*\([^)]*\))?(?:\s*T?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?)?"#)
+    private static let bracketTail=regex(#"\s*[(\[【〔<][^()\[\]【】〔〕<>]*[)\]】〕>]\s*$"#)
+    private static let rankTail=try! NSRegularExpression(pattern:#"\s+(\S*(段|級|位|名人|竜王|王座|棋王|王将|棋聖|叡王|女流\S*)|r?\d{2,5}(\.\d+)?|lv\.?\s*\d+|rating\S*)$"#,options:[.caseInsensitive])
+
+    static func groups(_ re:NSRegularExpression,_ text:String,anchored:Bool=false)->[String]? {
+        guard let hit=re.firstMatch(in:text,range:NSRange(text.startIndex...,in:text)) else{return nil}
+        return (0..<hit.numberOfRanges).map{i in hit.range(at:i).location==NSNotFound ? "":Range(hit.range(at:i),in:text).map{String(text[$0])} ?? ""}
+    }
+    static func replace(_ re:NSRegularExpression,_ text:String,_ with:String="")->String {re.stringByReplacingMatches(in:text,range:NSRange(text.startIndex...,in:text),withTemplate:with)}
+    static func trim(_ s:String)->String {s.trimmingCharacters(in:.whitespacesAndNewlines)}
+
+    /// Metadata of one KIF record, or nil when the text holds no game.
+    static func parse(_ text:String)->KifuGame? {
+        let normalized=text.precomposedStringWithCompatibilityMapping.replacingOccurrences(of:"\r\n",with:"\n").replacingOccurrences(of:"\r",with:"\n").replacingOccurrences(of:"\u{feff}",with:"")
+        var g=KifuGame(),moveKey="",header="",last=0,terminalNumber=0,madeMoves = -1,terminal:String?,madeRest:String?,endDate:String?,body=false
+        for raw in normalized.components(separatedBy:"\n") {
+            let line=trim(raw)
+            if line.isEmpty || line.hasPrefix("*") || line.hasPrefix("#") || line.hasPrefix("&"){continue}
+            if line.hasPrefix("変化"){break}
+            if let m=groups(made,line){madeMoves=Int(m[1]) ?? -1;madeRest=m[2];body=true;continue}
+            if let m=groups(move,line),let n=Int(m[1]) {
+                body=true
+                let token=replace(spaces,replace(time,m[2]))
+                if let end=terminals.first(where:{token.hasPrefix($0)}){if terminal==nil{terminal=end;terminalNumber=n}}
+                else if terminal==nil{last=n;moveKey+=token+","}
+                continue
+            }
+            if !body{header+=line+"\n"}
+            guard let colon=line.firstIndex(of:":"),colon != line.startIndex else{continue}
+            let key=trim(String(line[..<colon])),value=trim(String(line[line.index(after:colon)...]))
+            switch key {
+            case "先手","下手":if g.black.isEmpty{g.black=value}
+            case "後手","上手":if g.white.isEmpty{g.white=value}
+            case "開始日時","対局日":if g.dateKey==0{setDate(&g,value)}
+            case "終了日時":if endDate==nil{endDate=value}
+            case "棋戦":if g.event.isEmpty{g.event=value}
+            case "場所":if g.site.isEmpty{g.site=value}
+            case "持ち時間":if g.timeControl.isEmpty{g.timeControl=value}
+            case "戦型":if g.opening.isEmpty{g.opening=value}
+            default:break
+            }
+        }
+        g.moves=last>0 ? last:max(0,madeMoves)
+        if g.moves==0 && g.black.isEmpty && g.white.isEmpty{return nil}
+        // A terminal entry belongs to the side to move: in an even game 先手 plays the odd numbers.
+        var terminalOutcome=KifuGame.Outcome.unknown,terminalReason:String?
+        if let terminal {
+            let s=terminalNumber%2==1 ? 1:-1
+            switch terminal {
+            case "投了":terminalOutcome=loss(s);terminalReason="投了"
+            case "詰み":terminalOutcome=loss(s);terminalReason="詰み"
+            case "切れ負け","時間切れ":terminalOutcome=loss(s);terminalReason="時間切れ"
+            case "反則負け":terminalOutcome=loss(s);terminalReason="反則"
+            case "反則勝ち":terminalOutcome=win(s);terminalReason="反則"
+            case "入玉勝ち","宣言勝ち","トライ":terminalOutcome=win(s);terminalReason="入玉宣言"
+            case "不戦勝":terminalOutcome=win(s);terminalReason="不戦"
+            case "不戦敗":terminalOutcome=loss(s);terminalReason="不戦"
+            case "千日手":terminalOutcome = .draw;terminalReason="千日手"
+            case "持将棋":terminalOutcome = .draw;terminalReason="持将棋"
+            case "中断":terminalOutcome = .aborted;terminalReason="中断"
+            default:break
+            }
+        }
+        // The summary line names the winner directly and wins over the terminal entry.
+        var madeOutcome=KifuGame.Outcome.unknown,madeReason:String?
+        if let r=madeRest {
+            if r.contains("千日手"){madeOutcome = .draw;madeReason="千日手"}
+            else if r.contains("持将棋"){madeOutcome = .draw;madeReason="持将棋"}
+            else if r.contains("引き分け") || r.contains("引分"){madeOutcome = .draw;madeReason="引き分け"}
+            else if r.contains("中断"){madeOutcome = .aborted;madeReason="中断"}
+            else if let m=groups(madeSide,r){let s=["先手","下手","▲","☗"].contains(m[1]) ? 1:-1;madeOutcome=m[3].hasPrefix("勝") ? win(s):loss(s);madeReason=reasonWords(r)}
+            else if r.contains("詰"){let n=madeMoves>0 ? madeMoves:g.moves;if n>0{madeOutcome=win(n%2==1 ? 1:-1);madeReason="詰み"}}
+        }
+        g.outcome=madeOutcome != .unknown ? madeOutcome:terminalOutcome
+        g.reason=terminalReason ?? madeReason ?? "結果記載なし"
+        if g.dateKey==0,let endDate{setDate(&g,endDate)}
+        g.service=service(header)
+        g.fingerprint=digest("\(baseName(g.black))|\(baseName(g.white))|\(g.dateKey)|\(moveKey)|\(g.outcome.rawValue)")
+        return g
+    }
+    static func win(_ side:Int)->KifuGame.Outcome {side==1 ? .blackWin:.whiteWin}
+    static func loss(_ side:Int)->KifuGame.Outcome {side==1 ? .whiteWin:.blackWin}
+    private static func reasonWords(_ r:String)->String {
+        if r.contains("切断") || r.contains("接続"){return "切断"}
+        if r.contains("時間切れ") || r.contains("切れ負け") || r.contains("切れ"){return "時間切れ"}
+        if r.contains("反則"){return "反則"}
+        if r.contains("入玉") || r.contains("宣言"){return "入玉宣言"}
+        if r.contains("詰"){return "詰み"}
+        if r.contains("不戦"){return "不戦"}
+        return "投了"
+    }
+    private static func setDate(_ g:inout KifuGame,_ value:String) {
+        guard let m=groups(date,value),let y=Int64(m[1]),let mo=Int64(m[2]),let d=Int64(m[3]),(1...12).contains(mo),(1...31).contains(d) else{return}
+        let h=Int64(m[4]) ?? 0,mi=Int64(m[5]) ?? 0,s=Int64(m[6]) ?? 0
+        g.dateKey=dateKey([y,mo,d,h,mi,s])
+        g.dateText=String(format:"%04d/%02d/%02d",Int(y),Int(mo),Int(d))+(m[4].isEmpty ? "":String(format:" %02d:%02d",Int(h),Int(mi)))
+    }
+    /// yyyyMMddHHmmss from year, month, day, hour, minute, second.
+    static func dateKey(_ parts:[Int64])->Int64 {parts.reduce(Int64(0)){$0*100+$1}}
+    /// Service named by the header lines, or "" when none is recognized.
+    static func service(_ header:String)->String {
+        let s=header.lowercased()
+        if s.contains("将棋ウォーズ") || s.contains("shogiwars") || s.contains("shogi wars") || s.contains("heroz"){return "将棋ウォーズ"}
+        if s.contains("81dojo") || s.contains("81道場"){return "81道場"}
+        if s.contains("倶楽部24") || s.contains("俱楽部24") || s.contains("shogidojo") || s.contains("shogi club 24") || s.contains("24将棋"){return "将棋倶楽部24"}
+        if s.contains("将棋クエスト") || s.contains("shogiquest") || s.contains("shogi quest"){return "将棋クエスト"}
+        if s.contains("lishogi"){return "lishogi"}
+        if s.contains("きのあ") || s.contains("kinoa"){return "きのあ将棋"}
+        if s.contains("ぴよ将棋") || s.contains("piyo"){return "ぴよ将棋"}
+        if s.contains("floodgate"){return "floodgate"}
+        return ""
+    }
+    /// Lower-case NFKC name without leading ▲△ marks.
+    static func normalizeName(_ raw:String)->String {
+        var s=trim(raw.precomposedStringWithCompatibilityMapping)
+        while let first=s.first,"▲△☗☖".contains(first){s=trim(String(s.dropFirst()))}
+        return s.lowercased()
+    }
+    /// Account part of a player field: "alice 三段", "alice(1500)", "▲alice【R1800】" → "alice".
+    static func baseName(_ raw:String)->String {
+        var s=normalizeName(raw),previous=""
+        repeat{previous=s;s=trim(replace(rankTail,replace(bracketTail,s)))}while s != previous && !s.isEmpty
+        return s.isEmpty ? normalizeName(raw):s
+    }
+    /// True when a player field names the account (rank/rating decorations ignored, case-insensitive, never a substring).
+    static func sameAccount(_ player:String,_ account:String)->Bool {
+        let a=baseName(account);if a.isEmpty || trim(player).isEmpty{return false}
+        return normalizeName(player)==normalizeName(account) || baseName(player)==a
+    }
+    static func digest(_ key:String)->String {
+        #if canImport(CryptoKit)
+        return SHA256.hash(data:Data(key.utf8)).prefix(12).map{String(format:"%02x",$0)}.joined()
+        #else
+        var h:UInt64=1469598103934665603;for b in key.utf8{h=(h^UInt64(b))&*1099511628211};return String(h,radix:16)
+        #endif
+    }
+}
+
+/// Personal results from the copied records of the archive. Same rules as Android's KifuStats.java:
+/// a game is the user's when exactly one player field names one of their accounts; win rate =
+/// wins / (wins + losses); draws, aborted games and records without a result are counted separately.
+struct KifuStats {
+    enum Result {case win,loss,draw,other}
+    static let rolling=20
+    static let buckets=["〜40","41-60","61-80","81-100","101-120","121-140","141-160","161〜"]
+    static func bucket(_ moves:Int)->Int {moves<=40 ? 0:moves>160 ? 7:(moves-41)/20+1}
+
+    /// One copied record of the archive with its metadata.
+    struct Entry {
+        let id:String,game:KifuGame,saved:Date
+        /// Played date when the record has one, else the time it was saved; both as yyyyMMddHHmmss.
+        var sortKey:Int64 {
+            if game.dateKey != 0{return game.dateKey}
+            let c=Calendar.current.dateComponents([.year,.month,.day,.hour,.minute,.second],from:saved)
+            let parts:[Int?]=[c.year,c.month,c.day,c.hour,c.minute,c.second]
+            return KifuMeta.dateKey(parts.map{Int64($0 ?? 0)})
+        }
+    }
+    /// A copied record as an analysis entry, or nil when it has no text. `result` and `moves` are what
+    /// the importer found by replaying the moves: a record ending in mate without a written result still has one.
+    static func entry(id:String,source:String,original:String,result:String,moves:Int,saved:Date)->Entry? {
+        guard source=="import",!KifuMeta.trim(original).isEmpty,var g=KifuMeta.parse(original) else{return nil}
+        if g.outcome == .unknown && g.moves==moves && g.moves>0 {
+            if result=="詰み"{g.outcome=KifuMeta.win(g.moves%2==1 ? 1:-1);g.reason="詰み"}
+            else if result.hasPrefix("千日手"){g.outcome = .draw;g.reason="千日手"}
+        }
+        return Entry(id:id,game:g,saved:saved)
+    }
+
+    struct Tally {
+        var wins=0,losses=0,draws=0,other=0
+        var decided:Int {wins+losses}
+        var games:Int {wins+losses+draws+other}
+        /// Win rate in [0,1], or nil when there are no decided games.
+        var rate:Double? {decided==0 ? nil:Double(wins)/Double(decided)}
+        mutating func add(_ r:Result){switch r{case .win:wins+=1;case .loss:losses+=1;case .draw:draws+=1;case .other:other+=1}}
+    }
+    struct Mine {
+        let entry:Entry,side:Int,result:Result
+        init(_ entry:Entry,side:Int){self.entry=entry;self.side=side;let w=entry.game.winnerSide;result=entry.game.outcome == .draw ? .draw:w==0 ? .other:w==side ? .win:.loss}
+    }
+    struct MoveSummary {
+        var count=0,min=0,max=0,average=0.0,median=0.0
+        init(){}
+        init(_ moves:[Int]){count=moves.count;guard count>0 else{return};let s=moves.sorted();average=Double(s.reduce(0,+))/Double(count);min=s[0];max=s[count-1];median=count%2==1 ? Double(s[count/2]):Double(s[count/2-1]+s[count/2])/2}
+    }
+
+    var accounts=[String](),filter=""
+    var records=0,duplicates=0,unmatched=0,bothMatched=0,filteredOut=0
+    var mine=[Mine](),listed=[Entry]()
+    var all=Tally(),sente=Tally(),gote=Tally()
+    var winBuckets=Array(repeating:0,count:8),lossBuckets=Array(repeating:0,count:8)
+    var winMoves=MoveSummary(),lossMoves=MoveSummary()
+    var winReasons=[(String,Int)](),lossReasons=[(String,Int)]()
+    var groups=[(String,Tally)]()
+    var rollingRates=[Double](),cumulative=[Double]()
+    var firstDate="",lastDate=""
+
+    /// Which side is the user: 1, -1, 0 for none, 2 when both fields match.
+    static func side(_ g:KifuGame,_ accounts:[String])->Int {
+        var b=false,w=false
+        for a in accounts{if KifuMeta.sameAccount(g.black,a){b=true};if KifuMeta.sameAccount(g.white,a){w=true}}
+        return b && w ? 2:b ? 1:w ? -1:0
+    }
+    static func site(_ g:KifuGame)->String {g.service.isEmpty ? "サイト不明":g.service}
+    static func accepts(_ g:KifuGame,_ filter:String)->Bool {
+        if filter.hasPrefix("site:"){return site(g)==String(filter.dropFirst(5))}
+        if filter.hasPrefix("event:"){return g.group==String(filter.dropFirst(6))}
+        return true
+    }
+    static func filterLabel(_ filter:String)->String {filter.isEmpty ? "すべての棋譜":String(filter[filter.index(after:filter.firstIndex(of:":") ?? filter.startIndex)...])}
+    static func newestFirst(_ entries:[Entry])->[Entry] {entries.sorted{a,b in a.sortKey != b.sortKey ? a.sortKey>b.sortKey:a.id<b.id}}
+    /// One entry per game: the same game copied twice (other comments or spacing) is counted once.
+    static func unique(_ entries:[Entry])->(entries:[Entry],removed:Int) {
+        var seen=Set<String>(),out=[Entry](),removed=0
+        for e in newestFirst(entries){if seen.insert(e.game.fingerprint).inserted{out.append(e)}else{removed+=1}}
+        return (out,removed)
+    }
+    init(){}
+    init(_ entries:[Entry],accounts:[String],filter:String) {
+        self.accounts=accounts;self.filter=filter
+        let u=KifuStats.unique(entries);duplicates=u.removed;records=u.entries.count
+        var wins=[Int](),losses=[Int](),winCount=[String:Int](),lossCount=[String:Int](),groupTally=[String:Tally]()
+        for e in u.entries {
+            let g=e.game
+            guard KifuStats.accepts(g,filter) else{filteredOut+=1;continue}
+            listed.append(e)
+            let side=KifuStats.side(g,accounts)
+            if side==0{unmatched+=1;continue}
+            if side==2{bothMatched+=1;continue}
+            let m=Mine(e,side:side);mine.append(m);all.add(m.result)
+            if side==1{sente.add(m.result)}else{gote.add(m.result)}
+            groupTally[g.group,default:Tally()].add(m.result)
+            if m.result == .win{wins.append(g.moves);winBuckets[KifuStats.bucket(g.moves)]+=1;winCount[g.reason,default:0]+=1}
+            if m.result == .loss{losses.append(g.moves);lossBuckets[KifuStats.bucket(g.moves)]+=1;lossCount[g.reason,default:0]+=1}
+        }
+        winMoves=MoveSummary(wins);lossMoves=MoveSummary(losses)
+        winReasons=KifuStats.sortedCounts(winCount);lossReasons=KifuStats.sortedCounts(lossCount)
+        groups=groupTally.sorted{a,b in a.value.games != b.value.games ? a.value.games>b.value.games:a.key<b.key}.map{($0.key,$0.value)}
+        let chronological=mine.reversed().filter{$0.result == .win || $0.result == .loss}
+        var total=0
+        for (i,m) in chronological.enumerated() {
+            if m.result == .win{total+=1};cumulative.append(Double(total)/Double(i+1))
+            let from=Swift.max(0,i-KifuStats.rolling+1);let w=chronological[from...i].filter{$0.result == .win}.count
+            rollingRates.append(Double(w)/Double(i-from+1))
+        }
+        if let first=chronological.first,let last=chronological.last{firstDate=first.entry.game.dateText;lastDate=last.entry.game.dateText}
+    }
+    static func sortedCounts(_ counts:[String:Int])->[(String,Int)] {counts.sorted{a,b in a.value != b.value ? a.value>b.value:a.key<b.key}.map{($0.key,$0.value)}}
+
+    /// Player names in the records by frequency (rank and rating decorations removed), to suggest the user's accounts.
+    static func candidateNames(_ entries:[Entry])->[(String,Int)] {
+        var counts=[String:Int](),display=[String:String](),order=[String]()
+        for e in unique(entries).entries {for raw in [e.game.black,e.game.white] where !KifuMeta.trim(raw).isEmpty {
+            let key=KifuMeta.baseName(raw);if key.isEmpty{continue}
+            if counts[key]==nil{order.append(key);display[key]=displayBase(raw)};counts[key,default:0]+=1
+        }}
+        return order.map{(display[$0]!,counts[$0]!)}.sorted{a,b in a.1 != b.1 ? a.1>b.1:a.0.lowercased()<b.0.lowercased()}
+    }
+    /// Base name in its original letter case.
+    static func displayBase(_ raw:String)->String {
+        let base=KifuMeta.baseName(raw);var norm=KifuMeta.trim(raw.precomposedStringWithCompatibilityMapping)
+        while let first=norm.first,"▲△☗☖".contains(first){norm=KifuMeta.trim(String(norm.dropFirst()))}
+        let lower=norm.lowercased()
+        return lower.count==norm.count && lower.hasPrefix(base) ? String(norm.prefix(base.count)):base
+    }
+    static func percent(_ rate:Double?)->String {rate.map{String(format:"%.1f%%",$0*100)} ?? "―"}
+    static func word(_ r:Result)->String {switch r{case .win:return "勝ち";case .loss:return "負け";case .draw:return "引き分け";case .other:return "結果なし"}}
+}

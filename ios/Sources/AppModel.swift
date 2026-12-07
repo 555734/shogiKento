@@ -66,6 +66,7 @@ import UIKit
         self.premium=premium ?? {CoffeeStore.shared.owned}
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-online-reset-account"){accounts.deleteAll()}
+        if ProcessInfo.processInfo.arguments.contains("-analysis-reset"){AnalysisSettings.reset()}
         #endif
         accountStore=accounts;let loaded=accounts.load();accountSecret=loaded.secret;accountKey=loaded.key;account=loaded.account
         do {let store=try testStore ?? RecordStore();self.store=store;if FileManager.default.fileExists(atPath:store.root.appendingPathComponent("current.json").path){session=try store.current()}}catch{self.error="保存データを読み込めません：\(error.localizedDescription)"}

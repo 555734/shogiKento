@@ -1,3 +1,7 @@
+## 成績分析（1.20.0）
+
+「過去の棋譜」の上部の「成績分析（勝率・手数・先後）」から開きます。Android版と同じ規則で、コピーして取り込んだ棋譜を棋譜内の自分のアカウント名で集計します（`Sources/KifuAnalysis.swift`・`ArchiveAnalysis.swift`・`RecordAnalysisView.swift`）。初回は名前の選択画面が開き、選んだ名前と絞り込みはUserDefaultsへ保存します。棋譜の詳細の「検討で開く」は、一覧で棋譜を選んだときと同じく検討モードで開きます（検討中の棋譜があれば置き換えを確認します）。説明と検証は [RECORD_ANALYSIS.md](../native-three-minute/RECORD_ANALYSIS.md)。
+
 ## オンライン対戦（P2P・サーバー不要・Android版と対戦可）
 
 ホームの「オンライン対戦」から「ランダム対戦」「ルームを作る（6桁コード）」「ルームに参加」で、人と3分切れ負けで対局できます。仕組みはAndroid版と同じで、メッセージ形式・暗号・時計の規則まで一致させているため、iPhoneとAndroidの利用者が同じロビーでマッチングし、そのまま対局できます。登録・課金・運用サーバーは不要です（仕組みの詳細は[Android版の説明](../native-three-minute/README.md#オンライン対戦p2pサーバー不要)）。
