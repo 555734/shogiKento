@@ -28,11 +28,12 @@ jobs:
       - name: Rule and clock assertions
         run: |
           mkdir -p test-classes outputs
-          javac -d test-classes app/src/main/java/com/presentsoft/shogi3minutes/ShogiGame.java app/src/main/java/com/presentsoft/shogi3minutes/MatchClock.java app/src/main/java/com/presentsoft/shogi3minutes/UsiPosition.java app/src/main/java/com/presentsoft/shogi3minutes/StudySession.java app/src/main/java/com/presentsoft/shogi3minutes/StudyAnalysis.java app/src/main/java/com/presentsoft/shogi3minutes/EvaluationHistory.java tests/EvaluationTest.java tests/AnalysisTest.java tests/StudyTest.java tests/RulesTest.java tests/RuleProbe.java
+          javac -d test-classes app/src/main/java/com/presentsoft/shogi3minutes/ShogiGame.java app/src/main/java/com/presentsoft/shogi3minutes/MatchClock.java app/src/main/java/com/presentsoft/shogi3minutes/UsiPosition.java app/src/main/java/com/presentsoft/shogi3minutes/StudySession.java app/src/main/java/com/presentsoft/shogi3minutes/StudyAnalysis.java app/src/main/java/com/presentsoft/shogi3minutes/EvaluationHistory.java app/src/main/java/com/presentsoft/shogi3minutes/KifuParser.java app/src/main/java/com/presentsoft/shogi3minutes/KifuStats.java app/src/main/java/com/presentsoft/shogi3minutes/KifuLibrary.java tests/KifuTest.java tests/EvaluationTest.java tests/AnalysisTest.java tests/StudyTest.java tests/RulesTest.java tests/RuleProbe.java
           java -cp test-classes com.presentsoft.shogi3minutes.RulesTest | tee outputs/rules.txt
           java -cp test-classes com.presentsoft.shogi3minutes.StudyTest | tee outputs/study.txt
           java -cp test-classes com.presentsoft.shogi3minutes.AnalysisTest | tee outputs/analysis.txt
           java -cp test-classes com.presentsoft.shogi3minutes.EvaluationTest | tee outputs/evaluation.txt
+          java -cp test-classes com.presentsoft.shogi3minutes.KifuTest | tee outputs/kifu.txt
           pip install python-shogi==1.1.1 py7zr==1.1.4
           python tests/differential.py test-classes | tee outputs/differential.txt
       - name: Prepare pinned micro model and complete GPL source

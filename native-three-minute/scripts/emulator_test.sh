@@ -21,6 +21,7 @@ adb pull /sdcard/Android/data/com.presentsoft.shogi3minutes/files/evaluation_gra
 adb pull /sdcard/Android/data/com.presentsoft.shogi3minutes/files/study_recovery.txt outputs/ || true
 adb pull /sdcard/Android/data/com.presentsoft.shogi3minutes/files/native_compatibility.txt outputs/ || true
 adb pull /sdcard/Android/data/com.presentsoft.shogi3minutes/files/promotion_popup.txt outputs/ || true
+adb pull /sdcard/Android/data/com.presentsoft.shogi3minutes/files/records_analysis.txt outputs/ || true
 adb shell dumpsys meminfo com.presentsoft.shogi3minutes > outputs/meminfo.txt
 adb logcat -d > outputs/logcat.txt
 set -e
