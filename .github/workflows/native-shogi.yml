@@ -41,6 +41,10 @@ jobs:
           java -cp test-classes com.presentsoft.shogi3minutes.KifuTest tests/fixtures | tee outputs/record_analysis_host.txt
           java -cp test-classes com.presentsoft.shogi3minutes.StudyHistoryTest | tee outputs/graph_history.txt
           java -cp test-classes com.presentsoft.shogi3minutes.ProtocolTest tests/fake_usi.py | tee outputs/protocol.txt
+          # Evaluation graph sweep: every position of an opened record, first to last, through real USI pipes.
+          chmod +x tests/fake_graph_usi.py
+          javac -encoding UTF-8 -implicit:class -cp test-classes -sourcepath app/src/main/java -d test-classes tests/GraphSweepTest.java
+          java -cp test-classes com.presentsoft.shogi3minutes.GraphSweepTest tests/fixtures/shogi_quest_79.kif tests/fake_graph_usi.py | tee outputs/graph_sweep_host.txt
           java -cp test-classes com.presentsoft.shogi3minutes.RulesTest | tee outputs/rules.txt
           java -cp test-classes com.presentsoft.shogi3minutes.StudyTest | tee outputs/study.txt
           java -cp test-classes com.presentsoft.shogi3minutes.AnalysisTest | tee outputs/analysis.txt

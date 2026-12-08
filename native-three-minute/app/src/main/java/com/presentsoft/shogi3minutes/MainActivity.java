@@ -57,7 +57,7 @@ public final class MainActivity extends Activity {
  @Override protected void onResume(){super.onResume();resumed=true;coffee.registerLaunch();launchingArchive=false;view.resumeMode();clipboardImport.resume();coffee.refresh(false);scheduleCoffeeOffer();}
  @Override protected void onPause(){clipboardImport.pause();view.pauseMode();resumed=false;view.save();super.onPause();}
  @Override protected void onStop(){super.onStop();if(!isChangingConfigurations()&&!coffeeDialogOpen&&!launchingArchive)coffee.backgrounded=true;}
- @Override protected void onDestroy(){if(isFinishing())view.leaveOnline(true);if(currentView==view)currentView=null;coffee.remove(coffeeObserver);clipboardImport.close();view.handler.removeCallbacksAndMessages(null);view.ai.destroy();view.sounds.close();if(view.adCard!=null)view.adCard.close();super.onDestroy();}
+ @Override protected void onDestroy(){if(isFinishing())view.leaveOnline(true);if(currentView==view)currentView=null;coffee.remove(coffeeObserver);clipboardImport.close();view.handler.removeCallbacksAndMessages(null);view.ai.destroy();view.graphAi.destroy();view.sounds.close();if(view.adCard!=null)view.adCard.close();super.onDestroy();}
  @Override public void onWindowFocusChanged(boolean focus){super.onWindowFocusChanged(focus);if(focus&&clipboardImport!=null){clipboardImport.schedule();scheduleCoffeeOffer();}}
  void showChoice(AlertDialog dialog){choiceDialog=dialog;dialog.setOnDismissListener(d->{if(choiceDialog==dialog)choiceDialog=null;clipboardImport.schedule();scheduleCoffeeOffer();});dialog.show();}
  @Override protected void onSaveInstanceState(Bundle b){b.putInt("screen_mode",view.mode);view.save();super.onSaveInstanceState(b);}
@@ -104,6 +104,8 @@ public final class MainActivity extends Activity {
   int analysisSide=getPreferences(MODE_PRIVATE).getInt("study_analysis_side",1),analysisRevision;boolean analyzing;
   int analysisUpdates;long lastAnalysisSaved;String analysisStatus="局面を解析します",analyzedPosition="";StudyAnalysis.Result analysisResult;ShogiGame analysisBoard;List<String> analysisMoves=Collections.emptyList();
   final Runnable analysisTask=()->startAnalysis();
+  /** Evaluation graph sweep (GraphSweep): a second engine scores every position of the line, first to last. */
+  final AiEngine graphAi=AiEngine.graph(MainActivity.this);EvaluationHistory.Point graphPoint;Set<EvaluationHistory.Point> graphSkipped=GraphSweep.newSkipped();String graphError;int graphRevision,graphSearches;long lastGraphSaved;boolean graphUnsaved;
   int selectedR=-1,selectedC=-1,selectedHand,selectedSide=1;ShogiGame.Move lastMove;List<ShogiGame.Move> highlights=Collections.emptyList(),analysisRoots=Collections.emptyList();
   final Runnable ticker=new Runnable(){long displayed=Long.MIN_VALUE;public void run(){if(!resumed||mode!=MATCH||matchSettingsOpen||coffeeDialogOpen)return;clock.settle(SystemClock.elapsedRealtime());countdownTick();long signature=((game.remaining[0]+999)/1000)*10000+((game.remaining[1]+999)/1000)*10+game.winner+2;if(signature!=displayed){displayed=signature;if(game.winner!=0)save();invalidate();}handler.postDelayed(this,50);}};
   final Runnable cpu=()->startSearch();final GestureDetector gestures;
@@ -113,7 +115,7 @@ public final class MainActivity extends Activity {
    gestures=new GestureDetector(MainActivity.this,new GestureDetector.SimpleOnGestureListener(){@Override public boolean onDown(MotionEvent e){return true;}@Override public boolean onScroll(MotionEvent a,MotionEvent b,float dx,float dy){if(maxStudyScroll()<=0)return false;dragged=true;scrollStudy(dy/scale);return true;}@Override public void onLongPress(MotionEvent e){if(mode!=STUDY||!freePlacement)return;float x=(e.getX()-offsetX)/scale,y=e.getY()/scale+studyScroll;for(int r=0;r<9;r++)for(int c=0;c<9;c++)if(cell(r,c).contains(x,y)){int piece=game.board[r][c],base=ShogiGame.base(piece);if(piece!=0&&base!=5&&base!=8){longPressed=true;promotionEditor(r,c);}return;}}});
   }
   void resumeMode(){if(mode==MATCH&&!matchSettingsOpen&&!coffeeDialogOpen){clock.resume(SystemClock.elapsedRealtime(),started);if(!ai.ready)configureAi();else scheduleCpu();handler.removeCallbacks(ticker);handler.post(ticker);}else if(mode==STUDY)refreshAnalysis();else if(mode==ONLINE){handler.removeCallbacks(onlineTicker);handler.post(onlineTicker);}invalidate();}
-  void pauseMode(){if(mode==MATCH)clock.pause(SystemClock.elapsedRealtime());handler.removeCallbacks(ticker);handler.removeCallbacks(onlineTicker);cancelCpu();sounds.pause();}
+  void pauseMode(){if(mode==MATCH)clock.pause(SystemClock.elapsedRealtime());handler.removeCallbacks(ticker);handler.removeCallbacks(onlineTicker);cancelCpu();stopGraph();sounds.pause();}
   void enterMode(int next){if(next<HOME||next>ONLINE)next=HOME;pauseMode();save();boolean leftOnline=mode==ONLINE&&next!=ONLINE;if(leftOnline)leaveOnline(true);mode=next;effects.clear();effects.clearOverlays();effects.resetTint();flowStarted=false;updateBack();if(mode==ONLINE&&online.game==null){String tc=getPreferences(MODE_PRIVATE).getString("online_tc","3m");online.timeControl=OnlineGame.validTimeControl(tc)?tc:"3m";}studyScroll=0;game=mode==STUDY?study.game:mode==ONLINE?onlineBoard():match;started=mode==STUDY||mode==MATCH&&matchStarted;clock=new MatchClock(game);lastMove=mode==ONLINE&&online.game!=null?online.game.lastMove:null;layoutBoard(getWidth(),getHeight());updateAd();requestLayout();clearSelection();if(mode==ONLINE)ensureNetplay();setContentDescription(mode==HOME?"紅将棋3分・検討モード・対局モード・オンライン対戦・棋譜を貼り付け・過去の棋譜・設定":mode==STUDY?(freePlacement?"検討モード・自由配置":"検討モード・合法手の移動先表示"):mode==ONLINE?"オンライン対戦":"3分切れ負け将棋盤");if(resumed)resumeMode();if(leftOnline){clipboardImport.schedule();scheduleCoffeeOffer();}}
   void save(){if(mode==MATCH)matchStarted=started;archiveMatch();try{ByteArrayOutputStream out=new ByteArrayOutputStream();try(ObjectOutputStream obj=new ObjectOutputStream(out)){obj.writeBoolean(matchStarted);obj.writeObject(match);obj.writeObject(matchJournal);}getPreferences(MODE_PRIVATE).edit().putString("match_v2",Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP)).commit();out=new ByteArrayOutputStream();try(ObjectOutputStream obj=new ObjectOutputStream(out)){obj.writeObject(study);obj.writeObject(evalHistory);}getPreferences(MODE_PRIVATE).edit().putString("study_v1",Base64.encodeToString(out.toByteArray(),Base64.NO_WRAP)).commit();}catch(IOException e){android.util.Log.e("Shogi","Save failed",e);}}
   void restore(){try{String encoded=getPreferences(MODE_PRIVATE).getString("match_v2",null);if(encoded!=null)try(ObjectInputStream in=new ObjectInputStream(new ByteArrayInputStream(Base64.decode(encoded,Base64.DEFAULT)))){matchStarted=in.readBoolean();match=(ShogiGame)in.readObject();try{matchJournal=(MatchJournal)in.readObject();}catch(EOFException legacy){}}}catch(Exception e){android.util.Log.e("Shogi","Invalid match",e);}if(match==null)match=new ShogiGame();if(matchJournal==null||!matchJournal.matches(match))matchJournal=new MatchJournal(match);if(!matchStarted&&match.movesPlayed==0&&matchJournal.options==null){matchJournal.options=configuredMatchOptions();match.remaining[0]=match.remaining[1]=matchOptions().initialMillis();}try{String encoded=getPreferences(MODE_PRIVATE).getString("study_v1",null);if(encoded!=null)try(ObjectInputStream in=new ObjectInputStream(new ByteArrayInputStream(Base64.decode(encoded,Base64.DEFAULT)))){study=(StudySession)in.readObject();try{evalHistory=(EvaluationHistory)in.readObject();}catch(EOFException oldVersion){evalHistory=new EvaluationHistory();}}}catch(Exception e){android.util.Log.e("Shogi","Invalid study",e);}if(study==null)study=new StudySession();if(evalHistory==null)evalHistory=new EvaluationHistory();evalHistory.sync(EvaluationHistory.key(study.game));if(evalHistory.imported&&!getPreferences(MODE_PRIVATE).getBoolean("archive_migrated",false))try{records.save(SavedRecord.migrated(evalHistory));getPreferences(MODE_PRIVATE).edit().putBoolean("archive_migrated",true).apply();}catch(IOException e){archiveError(e);}}
@@ -128,8 +130,31 @@ public final class MainActivity extends Activity {
   void cancelCpu(){handler.removeCallbacks(cpu);handler.removeCallbacks(analysisTask);analysisRevision++;ai.cancel();thinking=false;analyzing=false;}
   void refreshAnalysis(){
    if(mode!=STUDY)return;evalHistory.sync(EvaluationHistory.key(game));evalHistory.side(analysisSide);displayScore=null;analysisUpdates=0;cancelCpu();analysisResult=null;analysisBoard=null;analyzedPosition="";analysisStatus="解析中…";analyzing=true;
-   if(resumed)handler.postDelayed(analysisTask,180);invalidate();
+   if(resumed)handler.postDelayed(analysisTask,180);graphError=null;sweepGraph();invalidate();
   }
+  /** Fills the evaluation graph from the first position of the displayed line to the last; idempotent, one search at a time. */
+  void sweepGraph(){
+   if(mode!=STUDY||!resumed||graphPoint!=null||graphError!=null)return;final EvaluationHistory history=evalHistory;
+   while(true){
+    int index=GraphSweep.next(history,graphSkipped);if(index<0){if(graphUnsaved){graphUnsaved=false;save();}invalidate();return;}
+    final EvaluationHistory.Point point=history.points.get(index);final ShogiGame position;
+    try{position=GraphSweep.position(history,index);}catch(IllegalArgumentException e){graphSkipped.add(point);continue;}
+    if(StudyAnalysis.invalid(position)!=null){graphSkipped.add(point);continue;}
+    if(position.legal(position.turn).isEmpty()){EvaluationHistory.Score end=GraphSweep.terminal(position);if(end==null)graphSkipped.add(point);else{point.score=end;graphUnsaved=true;}continue;}
+    final int revision=++graphRevision;graphPoint=point;graphSearches++;
+    graphAi.analyze(UsiPosition.sfen(position),GraphSweep.NODES,GraphSweep.MILLIS,1,(answer,error)->{
+     if(revision!=graphRevision)return;graphPoint=null;
+     if(error!=null){graphError=error;android.util.Log.w("ShogiAI","Graph sweep stopped: "+error);invalidate();return;}
+     EvaluationHistory.Score score=GraphSweep.score(position,answer);if(score==null)graphSkipped.add(point);else if(point.score==null){point.score=score;graphUnsaved=true;}
+     long now=SystemClock.uptimeMillis();if(graphUnsaved&&now-lastGraphSaved>=2000){lastGraphSaved=now;graphUnsaved=false;save();}
+     invalidate();sweepGraph();
+    });
+    invalidate();return;
+   }
+  }
+  /** Stops the sweep (background, other modes, a replaced record); refreshAnalysis resumes it where the graph is still empty. */
+  void stopGraph(){graphRevision++;graphPoint=null;graphAi.cancel();if(graphUnsaved){graphUnsaved=false;save();}}
+  boolean graphSweeping(){return graphPoint!=null;}
   void setAnalysisSide(int side){analysisSide=side;getPreferences(MODE_PRIVATE).edit().putInt("study_analysis_side",side).apply();clearSelection();refreshAnalysis();}
   void setFreePlacement(boolean free){freePlacement=free;getPreferences(MODE_PRIVATE).edit().putBoolean("study_free_placement",free).apply();if(mode==STUDY)setContentDescription(free?"検討モード・自由配置":"検討モード・合法手の移動先表示");clearSelection();}
   void studyInputMode(){showChoice(new AlertDialog.Builder(MainActivity.this).setTitle("検討の操作").setSingleChoiceItems(new String[]{"通常移動（合法手のみ）","自由配置（局面の編集）"},freePlacement?1:0,(d,k)->{setFreePlacement(k==1);d.dismiss();}).setNegativeButton("閉じる",null).create());}
@@ -345,7 +370,7 @@ public final class MainActivity extends Activity {
   }
   void openSavedRecord(SavedRecord record){
    StudySession replacement=new StudySession();if(!replacement.seek(record.positions,record.positions.size()-1)){showChoice(new AlertDialog.Builder(MainActivity.this).setTitle("棋譜を開けません").setMessage("保存された局面を復元できません").setPositiveButton("閉じる",null).create());return;}
-   pauseMode();save();setFreePlacement(false);study=replacement;evalHistory=new EvaluationHistory();evalHistory.load(record);mode=STUDY;updateBack();game=study.game;analysisSide=evalHistory.side();getPreferences(MODE_PRIVATE).edit().putInt("study_analysis_side",analysisSide).apply();game.turn=analysisSide;game.movesPlayed=evalHistory.currentEdit();started=true;clock=new MatchClock(game);lastMove=null;studyScroll=0;clearSelection();layoutBoard(getWidth(),getHeight());updateAd();requestLayout();setContentDescription("検討モード・保存した棋譜");save();if(resumed)resumeMode();
+   pauseMode();save();setFreePlacement(false);study=replacement;evalHistory=new EvaluationHistory();evalHistory.load(record);graphSkipped.clear();graphError=null;mode=STUDY;updateBack();game=study.game;analysisSide=evalHistory.side();getPreferences(MODE_PRIVATE).edit().putInt("study_analysis_side",analysisSide).apply();game.turn=analysisSide;game.movesPlayed=evalHistory.currentEdit();started=true;clock=new MatchClock(game);lastMove=null;studyScroll=0;clearSelection();layoutBoard(getWidth(),getHeight());updateAd();requestLayout();setContentDescription("検討モード・保存した棋譜");save();if(resumed)resumeMode();
   }
   final Set<Integer> expandedForks=new HashSet<>();android.widget.ListView moveList;List<EvaluationHistory.ListEntry> moveEntries=new ArrayList<>();
   /** The displayed line as a record; under each move with alternatives a pull tab opens or closes its branches. */
@@ -410,7 +435,7 @@ public final class MainActivity extends Activity {
    int forks=evalHistory.branchesAfterCursor();if(forks>0)text(c,"◆分岐"+forks+"通り",200,y+277,7.5f,0xffdcc48e);
   }
   void evaluationGraph(Canvas c,float y){
-   leftText(c,"評価値の推移（先手基準）",13,y+150,10,0xffdfd8cc);text(c,evalHistory.currentEdit()+"手目",353,y+150,9,Color.WHITE);text(c,"タップで局面移動",247,y+150,7,0xffbfbab3);
+   leftText(c,"評価値の推移（先手基準）",13,y+150,10,0xffdfd8cc);text(c,evalHistory.currentEdit()+"手目",353,y+150,9,Color.WHITE);int[] progress=GraphSweep.progress(evalHistory,graphSkipped);text(c,graphError!=null?"グラフ解析エラー・局面を動かすと再開":graphSweeping()?"全局面を解析中 "+progress[0]+"/"+progress[1]:"タップで局面移動",247,y+150,7,graphError!=null?0xffffb9b3:graphSweeping()?0xff9fe3ff:0xffbfbab3);
    RectF chart=graphRect();paint.reset();paint.setAntiAlias(true);paint.setColor(0xff172332);c.drawRect(chart,paint);
    paint.setStrokeWidth(.5f);for(int i=0;i<=4;i++){float py=chart.top+chart.height()*i/4;paint.setColor(i==2?0xffa9b3bd:0xff3d4855);if(i==2)paint.setPathEffect(new DashPathEffect(new float[]{2,2},0));c.drawLine(chart.left,py,chart.right,py,paint);paint.setPathEffect(null);}
    for(int i=0;i<=4;i++){float px=chart.left+chart.width()*i/4;paint.setColor(0xff415569);c.drawLine(px,chart.top,px,chart.bottom,paint);}
@@ -424,7 +449,7 @@ public final class MainActivity extends Activity {
     c.drawCircle(px,py,i==evalHistory.cursor?2.6f:1.4f,paint);previousX=px;previousY=py;previous=score;
    }
    float cursorX=chart.left+(evalHistory.cursor-first)*chart.width()/span;paint.reset();paint.setColor(0xff81d8ed);paint.setStrokeWidth(1);c.drawLine(cursorX,chart.top,cursorX,chart.bottom,paint);c.restore();
-   if(!any)text(c,"解析結果がここに記録されます",chart.centerX(),chart.centerY()+3,9,0xffcbd5df);
+   if(!any)text(c,graphSweeping()?"全局面の評価値を解析しています…":"解析結果がここに記録されます",chart.centerX(),chart.centerY()+3,9,0xffcbd5df);
    leftText(c,(evalHistory.firstEdit+first)+"手",chart.left,y+233,8,0xfff2d4a8);int middle=span/2;text(c,(evalHistory.firstEdit+first+middle)+"手",chart.left+chart.width()*middle/span,y+233,8,0xfff2d4a8);text(c,(evalHistory.firstEdit+first+span)+"手",372,y+233,8,0xfff2d4a8);
   }
   void placementSound(){placementSound(MoveSound.Kind.PLACE);}
@@ -520,7 +545,7 @@ public final class MainActivity extends Activity {
   /** Last ten seconds of the player's own clock: one tick sound per second. */
   long lastTickSecond=-1;
   void countdownTick(){if(!started||game.winner!=0||game.turn!=humanSide()){lastTickSecond=-1;return;}long left=game.remaining[humanSide()==1?0:1];if(left>10000||left<=0)return;long sec=(left+999)/1000;if(sec!=lastTickSecond){lastTickSecond=sec;if(resumed)sounds.play(MoveSound.Kind.TICK);}}
-  void restart(){cancelCpu();resignConfirm=false;effects.clear();effects.clearOverlays();flowStarted=false;if(mode==STUDY){study.reset();evalHistory.reset(EvaluationHistory.key(game));studyScroll=0;}else{save();match.restart();matchJournal=new MatchJournal(match);matchJournal.options=configuredMatchOptions();match.remaining[0]=match.remaining[1]=matchOptions().initialMillis();nodeBudget=matchOptions().nodes();matchJournal.options=matchOptions();matchStarted=false;started=false;clock=new MatchClock(game);}lastMove=null;clearSelection();save();if(mode==STUDY)refreshAnalysis();}
+  void restart(){cancelCpu();resignConfirm=false;effects.clear();effects.clearOverlays();flowStarted=false;if(mode==STUDY){study.reset();evalHistory.reset(EvaluationHistory.key(game));graphSkipped.clear();studyScroll=0;}else{save();match.restart();matchJournal=new MatchJournal(match);matchJournal.options=configuredMatchOptions();match.remaining[0]=match.remaining[1]=matchOptions().initialMillis();nodeBudget=matchOptions().nodes();matchJournal.options=matchOptions();matchStarted=false;started=false;clock=new MatchClock(game);}lastMove=null;clearSelection();save();if(mode==STUDY)refreshAnalysis();}
   boolean tapHand(float x,float y,int side,float top){if(y<top||y>=top+panelH())return false;int count=handCount(side),i=0;for(int n=1;n<=handLimit();n++)if(game.hands[side==1?0:1][n]>0){if(Math.abs(x-handX(i,count))<handStep(count)/2){if(mode==STUDY&&!freePlacement&&(side!=analysisSide||n==ShogiGame.OU)||selectedR<0&&selectedHand==n&&selectedSide==side){clearSelection();return true;}selectedR=selectedC=-1;selectedHand=n;selectedSide=side;select();return true;}i++;}return false;}
   @Override public boolean onTouchEvent(MotionEvent e){if(e.getAction()==MotionEvent.ACTION_CANCEL){gestures.onTouchEvent(e);clearSelection();return true;}if(e.getAction()==MotionEvent.ACTION_DOWN){longPressed=false;dragged=false;}gestures.onTouchEvent(e);if(e.getAction()!=MotionEvent.ACTION_UP)return true;performClick();if(dialogOpen||longPressed||dragged)return true;float x=(e.getX()-offsetX)/scale,y=e.getY()/scale+studyScroll;
    if(pick!=null&&mode!=HOME){choosePick(x,y);return true;}

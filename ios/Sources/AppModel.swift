@@ -105,11 +105,59 @@ import UIKit
     func selectStudyNode(_ node:Int){guard screen == .study,node != session.studyNode else{return};NativeEngine.shared.cancel();guard session.selectStudyNode(node) else{return};do{position=try Position(session.study.positions[session.cursor]);clearSelection();feedback(human:false);save();refreshAnalysis()}catch{self.error=error.localizedDescription}}
     func seek(_ index:Int){guard screen == .study,index != session.cursor,index>=0,index<session.study.positions.count else{return};do{let next=try Position(session.study.positions[index]);NativeEngine.shared.cancel();guard session.focusStudyPly(index) else{return};position=next;clearSelection();feedback(human:false);save();refreshAnalysis()}catch{self.error=error.localizedDescription}}
     func refreshAnalysis(){
-        guard screen == .study else{return};NativeEngine.shared.cancel();candidates=[];candidatePosition="";depth=0;nodes=0;analyzing=false
-        do {let legal=try Rules.legal(position);if legal.isEmpty{analysisStatus=Rules.checked(position) ? "\(position.side==1 ? "先手":"後手")の玉が詰みです・候補手なし":"合法手がありません";if Rules.checked(position){session.scores[session.cursor]=Evaluation(value:-position.side,mate:true);save()};return}
-            guard active else{return};analyzing=true;analysisStatus="解析中…";let key=position.sfen,cursor=session.cursor
-            NativeEngine.shared.search(position,continuous:true){[weak self] result in guard let self,self.active,self.screen == .study,self.position.sfen==key,self.session.cursor==cursor else{return};switch result{case .failure(let e):self.candidatePosition="";self.analyzing=false;self.analysisStatus="AIエラー："+e.localizedDescription;case .success(let update):guard update.candidates.allSatisfy({legal.contains($0.move)}) else{self.candidatePosition="";self.analyzing=false;self.analysisStatus="AI候補手を検証できません";NativeEngine.shared.cancel();return};self.candidates=update.candidates;self.candidatePosition=key;self.depth=update.depth;self.nodes=update.nodes;self.analyzing=true;self.analysisStatus="探索中";if let first=update.candidates.first{self.session.scores[cursor]=first.score}}}
-        }catch{analysisStatus=error.localizedDescription}
+        guard screen == .study else{return};NativeEngine.shared.cancel();graphRun+=1;graphProgress=nil;candidates=[];candidatePosition="";depth=0;nodes=0;analyzing=false
+        do {let legal=try Rules.legal(position);if legal.isEmpty{analysisStatus=Rules.checked(position) ? "\(position.side==1 ? "先手":"後手")の玉が詰みです・候補手なし":"合法手がありません";if Rules.checked(position){session.scores[session.cursor]=Evaluation(value:-position.side,mate:true);save()};sweepGraph(then:nil);return}
+            guard active else{return};analyzing=true;analysisStatus="解析中…"
+            if graphPending{analyzeBriefly(legal)}else{analyzeContinuously(legal)}
+        }catch{analysisStatus=error.localizedDescription;sweepGraph(then:nil)}
+    }
+    /// Live analysis of the current position: candidates and score keep deepening until the position changes.
+    private func analyzeContinuously(_ legal:[Move]){
+        guard active,screen == .study else{return};analyzing=true;let key=position.sfen,cursor=session.cursor
+        NativeEngine.shared.search(position,continuous:true){[weak self] result in guard let self,self.active,self.screen == .study,self.position.sfen==key,self.session.cursor==cursor else{return};switch result{case .failure(let e):self.candidatePosition="";self.analyzing=false;self.analysisStatus="AIエラー："+e.localizedDescription;case .success(let update):guard update.candidates.allSatisfy({legal.contains($0.move)}) else{self.candidatePosition="";self.analyzing=false;self.analysisStatus="AI候補手を検証できません";NativeEngine.shared.cancel();return};self.candidates=update.candidates;self.candidatePosition=key;self.depth=update.depth;self.nodes=update.nodes;self.analyzing=true;self.analysisStatus="探索中";if let first=update.candidates.first{self.session.scores[cursor]=first.score}}}
+    }
+    // MARK: Evaluation graph sweep (GraphSweep.swift)
+    /// (scored, positions) while the graph is being filled; nil otherwise.
+    @Published private(set) var graphProgress:GraphSweep.Progress?
+    private var graphSkipped=Set<String>(),graphRun=0,graphSaved=0.0
+    private(set) var graphSearches=0
+    private var graphPending:Bool {GraphSweep.next(positions:session.study.positions,scores:session.scores,cursor:session.cursor,skipped:graphSkipped) != nil}
+    /// The one engine is shared: while the graph is still incomplete, one bounded MultiPV search shows the current
+    /// position's candidates, then every missing graph position is scored first to last, then the live analysis resumes.
+    private func analyzeBriefly(_ legal:[Move]){
+        let key=position.sfen,cursor=session.cursor,run=graphRun
+        NativeEngine.shared.search(position,continuous:false,nodes:GraphSweep.nodes,milliseconds:GraphSweep.milliseconds,multiPV:min(3,legal.count)){[weak self] result in
+            guard let self,self.graphRun==run,self.active,self.screen == .study,self.position.sfen==key,self.session.cursor==cursor else{return}
+            switch result{
+            case .failure(let e):self.candidatePosition="";self.analyzing=false;self.analysisStatus="AIエラー："+e.localizedDescription
+            case .success(let update):
+                if !update.candidates.isEmpty,update.candidates.allSatisfy({legal.contains($0.move)}){self.candidates=update.candidates;self.candidatePosition=key;self.depth=update.depth;self.nodes=update.nodes;self.session.scores[cursor]=update.candidates[0].score}
+                self.analysisStatus="評価値グラフ作成後に読みを深めます"
+                self.sweepGraph{[weak self] in self?.analyzeContinuously(legal)}
+            }
+        }
+    }
+    /// Scores every position of the displayed line that has no graph value, first to last, one bounded search at a time.
+    private func sweepGraph(then finish:(()->Void)?){
+        let run=graphRun
+        while active,screen == .study,graphRun==run {
+            let positions=session.study.positions
+            guard let index=GraphSweep.next(positions:positions,scores:session.scores,cursor:session.cursor,skipped:graphSkipped) else{graphProgress=nil;save();finish?();return}
+            let sfen=positions[index],skip=GraphSweep.key(index,sfen)
+            guard let target=try? Position(sfen),let legal=try? Rules.legal(target) else{graphSkipped.insert(skip);continue}
+            if legal.isEmpty{if Rules.checked(target){session.scores[index]=Evaluation(value:-target.side,mate:true)}else{graphSkipped.insert(skip)};continue}
+            graphProgress=GraphSweep.progress(positions:positions,scores:session.scores,skipped:graphSkipped);graphSearches+=1
+            NativeEngine.shared.search(target,continuous:false,nodes:GraphSweep.nodes,milliseconds:GraphSweep.milliseconds,multiPV:1){[weak self] result in
+                guard let self,self.graphRun==run,self.active,self.screen == .study,index<self.session.study.positions.count,self.session.study.positions[index]==sfen else{return}
+                switch result{
+                case .failure:self.graphProgress=nil;self.save();finish?();return
+                case .success(let update):if let best=update.candidates.first,legal.contains(best.move){if self.session.scores[index]==nil{self.session.scores[index]=best.score}}else{self.graphSkipped.insert(skip)}
+                }
+                let now=ProcessInfo.processInfo.systemUptime;if now-self.graphSaved>=2{self.graphSaved=now;self.save()}
+                self.sweepGraph(then:finish)
+            }
+            return
+        }
     }
     var canShowCoffeeOffer:Bool {!matchSettingsOpen && promotion.isEmpty && screen != .online}
     func setMatchSettingsOpen(_ value:Bool){if value{tick();NativeEngine.shared.cancel();thinking=false};matchSettingsOpen=value;lastTick=nil;if !value && active && screen == .match{lastTick=ProcessInfo.processInfo.systemUptime;scheduleCPU()}}
@@ -129,7 +177,7 @@ import UIKit
     }
     func parseClipboard(_ text:String){Task{do{let record=try await Task.detached(priority:.userInitiated){try KifParser.parse(text)}.value;importOffer=record}catch{self.error=error.localizedDescription}}}
     func acceptImport(_ record:GameRecord){do{guard let store else{throw ShogiError.message("保存先を利用できません")};try store.save(record);open(record)}catch{self.error="棋譜を保存できません："+error.localizedDescription}}
-    func open(_ record:GameRecord){do{try record.validate();let next=try Position(record.positions.last!);if screen == .match{tick()};NativeEngine.shared.cancel();save();session.study=record;session.studyTree=nil;session.cursor=record.moves;session.scores=[:];position=next;screen = .study;freePlacement=false;UserDefaults.standard.set(false,forKey:"free_placement");clearSelection();save();refreshAnalysis()}catch{self.error="棋譜を開けません："+error.localizedDescription}}
+    func open(_ record:GameRecord){do{try record.validate();let next=try Position(record.positions.last!);if screen == .match{tick()};NativeEngine.shared.cancel();save();session.study=record;session.studyTree=nil;session.cursor=record.moves;session.scores=[:];graphSkipped=[];position=next;screen = .study;freePlacement=false;UserDefaults.standard.set(false,forKey:"free_placement");clearSelection();save();refreshAnalysis()}catch{self.error="棋譜を開けません："+error.localizedDescription}}
     /// One sound per move (check > promotion > capture > placement) and a short tap for the player's own move.
     func feedback(human:Bool,kind:SoundKind = .place){guard active else{return};playSound(kind);if human && UserDefaults.standard.bool(forKey:"vibration"){UIImpactFeedbackGenerator(style:.light).impactOccurred()}}
     func playSound(_ kind:SoundKind){guard active,UserDefaults.standard.object(forKey:"sound")==nil || UserDefaults.standard.bool(forKey:"sound") else{return};let gain=UserDefaults.standard.object(forKey:"volume")==nil ? 65:UserDefaults.standard.double(forKey:"volume");guard gain>0,let player=players[kind] else{return};player.volume=Float(gain/100);player.currentTime=0;if player.play(){soundPlayCount+=1;lastSound=kind}}

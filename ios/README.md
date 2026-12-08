@@ -1,3 +1,7 @@
+## 評価値グラフの全局面解析（1.20.0）
+
+検討を始めると、表示中の手順の全局面を0手目から最後まで順に50,000ノード・最大750msで評価し、評価値グラフを埋めます（`Sources/GraphSweep.swift`・`AppModel.swift`）。iOSのAIは1つなので、グラフが未完成のときはまず表示中の局面を候補3手まで解析して表示し、次にグラフを埋め、完成後に継続解析へ戻ります。見出しに「全局面を解析中 n/N」を表示します。規則はAndroid版と同じです。説明と検証は [EVALUATION_GRAPH.md](../native-three-minute/EVALUATION_GRAPH.md)。
+
 ## 成績分析（1.20.0）
 
 「過去の棋譜」の上部の「成績分析（勝率・手数・先後）」から開きます。Android版と同じ規則で、コピーして取り込んだ棋譜を棋譜内の自分のアカウント名で集計します（`Sources/KifuAnalysis.swift`・`ArchiveAnalysis.swift`・`RecordAnalysisView.swift`）。初回は名前の選択画面が開き、選んだ名前と絞り込みはUserDefaultsへ保存します。棋譜の詳細の「検討で開く」は、一覧で棋譜を選んだときと同じく検討モードで開きます（検討中の棋譜があれば置き換えを確認します）。説明と検証は [RECORD_ANALYSIS.md](../native-three-minute/RECORD_ANALYSIS.md)。

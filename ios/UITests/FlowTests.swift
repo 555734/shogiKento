@@ -134,9 +134,13 @@ final class FlowTests:XCTestCase {
         XCTAssertTrue(app.alerts.buttons["検討する"].waitForExistence(timeout:15));app.alerts.buttons["キャンセル"].tap();XCTAssertTrue(app.buttons["mode_study"].exists)
         tap("open_paste",app);tap("system_paste",app);tap("load_kif",app);XCTAssertTrue(app.alerts.buttons["検討する"].waitForExistence(timeout:15));app.alerts.buttons["検討する"].tap()
         XCTAssertTrue(app.staticTexts["study_ply"].waitForExistence(timeout:15));XCTAssertEqual(app.staticTexts["study_ply"].label,"79手目");XCTAssertTrue(app.staticTexts["analysis_status"].label.contains("詰み"));shot("05-quest-final")
+        // Opening a record starts the evaluation graph for every position, first to last.
+        XCTAssertTrue(app.staticTexts["graph_progress"].waitForExistence(timeout:10));shot("05b-graph-sweep-running")
         // The analysis panel is below the board on compact phones.
         if !app.buttons["ply_1"].isHittable{app.swipeUp()};tap("ply_1",app);XCTAssertEqual(app.staticTexts["study_ply"].label,"78手目");XCTAssertTrue(app.descendants(matching:.any)["candidate_0"].waitForExistence(timeout:25));shot("06-quest-native-analysis")
-        tap("ply_0",app);XCTAssertEqual(app.staticTexts["study_ply"].label,"0手目");tap("ply_3",app);XCTAssertEqual(app.staticTexts["study_ply"].label,"79手目");tap("home",app)
+        tap("ply_0",app);XCTAssertEqual(app.staticTexts["study_ply"].label,"0手目");tap("ply_3",app);XCTAssertEqual(app.staticTexts["study_ply"].label,"79手目")
+        let graph=app.descendants(matching:.any)["evaluation_graph"];expectation(for:NSPredicate(format:"value == %@","80/80"),evaluatedWith:graph);waitForExpectations(timeout:300)
+        XCTAssertFalse(app.staticTexts["graph_progress"].exists);shot("06b-graph-complete");tap("home",app)
         app.terminate();app.launch();tap("open_archive",app);let quest=app.buttons.matching(NSPredicate(format:"label CONTAINS %@","Shogi Quest")).firstMatch;XCTAssertTrue(quest.waitForExistence(timeout:10));shot("07-archive-persisted");quest.tap();if app.alerts.buttons["開く"].waitForExistence(timeout:3){app.alerts.buttons["開く"].tap()};XCTAssertEqual(app.staticTexts["study_ply"].label,"79手目");shot("08-reopened-quest")
         tap("home",app);tap("mode_match",app)
         if !app.buttons["match_settings"].isHittable{app.swipeUp()};tap("match_settings",app)

@@ -184,6 +184,33 @@ final class CoreTests:XCTestCase {
         let data=try JSONEncoder().encode(CurrentSession());let legacy=try JSONDecoder().decode(CurrentSession.self,from:data)
         XCTAssertNil(legacy.match.matchOptions)
     }
+    func testGraphSweepPlanner(){
+        let positions=(0..<6).map{"p\($0)"};var scores=[Int:Evaluation]();var skipped=Set<String>()
+        XCTAssertEqual(GraphSweep.nodes,50000);XCTAssertEqual(GraphSweep.milliseconds,750)
+        XCTAssertEqual(GraphSweep.next(positions:positions,scores:scores,cursor:5,skipped:skipped),0)
+        XCTAssertEqual(GraphSweep.next(positions:positions,scores:scores,cursor:0,skipped:skipped),1,"the current position is left to the live analysis")
+        scores[0]=Evaluation(value:30);skipped.insert(GraphSweep.key(1,"p1"));XCTAssertEqual(GraphSweep.next(positions:positions,scores:scores,cursor:5,skipped:skipped),2)
+        XCTAssertEqual(GraphSweep.progress(positions:positions,scores:scores,skipped:skipped),GraphSweep.Progress(done:2,total:6))
+        XCTAssertFalse(skipped.contains(GraphSweep.key(3,"p1")),"a repeated board at another ply is not skipped")
+        for i in 2..<5{scores[i]=Evaluation(value:i)};XCTAssertNil(GraphSweep.next(positions:positions,scores:scores,cursor:5,skipped:skipped))
+        XCTAssertEqual(GraphSweep.scored(positions:positions,scores:scores),4)
+    }
+    /// Opening a record scores every position for the graph, first to last, with the one embedded engine.
+    @MainActor func testOpenedRecordFillsWholeGraph()async throws {
+        let dir=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString),store=try RecordStore(root:dir)
+        defer{try? FileManager.default.removeItem(at:dir)}
+        let model=AppModel(store:store);let record=try KifParser.parse(String(contentsOf:fixture("kif"),encoding:.utf8));model.open(record)
+        XCTAssertEqual(model.session.cursor,79);XCTAssertTrue(model.analysisStatus.contains("詰み"));XCTAssertNotNil(model.graphProgress,"sweep starts on open")
+        var order=[Int]();for _ in 0..<3000{let missing=(0..<80).filter{model.session.scores[$0]==nil};if order.last != missing.first,let first=missing.first{order.append(first)};if missing.isEmpty && model.graphProgress==nil{break};try await Task.sleep(nanoseconds:100_000_000)}
+        XCTAssertNil(model.graphProgress);XCTAssertEqual((0..<80).filter{model.session.scores[$0] != nil}.count,80,"every position has a graph score")
+        XCTAssertEqual(order,order.sorted(),"filled from the first position to the last");XCTAssertGreaterThanOrEqual(model.graphSearches,79)
+        XCTAssertLessThan(abs(model.session.scores[0]!.value),400);XCTAssertEqual(model.session.scores[78]?.graph,2000);XCTAssertEqual(model.session.scores[79],Evaluation(value:1,mate:true))
+        XCTAssertEqual(try store.current().scores.count,80,"graph saved")
+        // After the graph is complete, a move to another position goes straight to the live analysis.
+        let searches=model.graphSearches;model.seek(40);for _ in 0..<300{if !model.candidates.isEmpty{break};try await Task.sleep(nanoseconds:100_000_000)}
+        XCTAssertFalse(model.candidates.isEmpty);XCTAssertEqual(model.graphSearches,searches);XCTAssertNil(model.graphProgress)
+        model.sceneActive(false)
+    }
     func testRealEmbeddedNNUEAndContinuousSearch()async throws {
         let p=try Position(),complete=expectation(description:"native NNUE reply")
         NativeEngine.shared.search(p,continuous:false,nodes:3000){result in switch result{case .failure(let error):XCTFail(error.localizedDescription);case .success(let update):if let best=update.best{XCTAssertTrue((try? Rules.legal(p).contains(Move(usi:best)))==true);XCTAssertGreaterThan(update.nodes,0);complete.fulfill()}}}

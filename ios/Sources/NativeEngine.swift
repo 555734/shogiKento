@@ -27,12 +27,13 @@ final class NativeEngine: @unchecked Sendable {
     }
     func ensureReady()throws {try prepare()}
     func warmUp(){worker.async{try? self.prepare()}}
-    func search(_ position:Position,continuous:Bool,nodes:Int=50000,milliseconds:Int=750,receive:@escaping (Result<EngineUpdate,Error>)->Void) {
+    /// multiPV applies to a bounded search (continuous analysis always shows up to three candidates; a match move needs one).
+    func search(_ position:Position,continuous:Bool,nodes:Int=50000,milliseconds:Int=750,multiPV:Int=1,receive:@escaping (Result<EngineUpdate,Error>)->Void) {
         cancel();let revision=token()
         worker.async { [self] in
             do {try prepare();while token()==revision {
                 send("isready");try until("readyok",timeout:10);if token() != revision{return}
-                let count=continuous ? max(1,min(3,try Rules.legal(position).count)):1
+                let count=continuous ? max(1,min(3,try Rules.legal(position).count)):max(1,min(3,multiPV))
                 send("setoption name MultiPV value \(count)");send("position sfen "+position.sfen);send(continuous ? "go infinite":"go nodes \(nodes) movetime \(milliseconds)")
                 var rows=[Int:Candidate](),visited=0,lastPublish=0.0,stopAt:Double?,finished=false
                 let began=ProcessInfo.processInfo.systemUptime

@@ -3,7 +3,9 @@ import android.content.Context;import android.os.*;import java.io.*;import java.
 final class AiEngine {
  interface Ready {void done(String error);}interface Reply {void done(String result,String error);}
  interface AnalysisReply {void done(StudyAnalysis.Result result,String error);}
- private static AiEngine instance;static synchronized AiEngine get(Context c){if(instance==null)instance=new AiEngine(c);return instance;}
+ private static AiEngine instance,graph;static synchronized AiEngine get(Context c){if(instance==null)instance=new AiEngine(c);return instance;}
+ /** A second native process for the evaluation graph sweep, so the live analysis of the current position keeps its own engine. */
+ static synchronized AiEngine graph(Context c){if(graph==null)graph=new AiEngine(c);return graph;}
  final Context context;final Handler main=new Handler(Looper.getMainLooper());final ExecutorService worker=Executors.newSingleThreadExecutor();
  volatile UsiProcess engine;volatile boolean ready;volatile int generation;int restarts;volatile boolean compatibility;
  AiEngine(Context c){context=c.getApplicationContext();compatibility=context.getSharedPreferences("native_engine",0).getBoolean("compatibility_v182",false);}
