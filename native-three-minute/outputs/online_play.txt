@@ -1,0 +1,4 @@
+PASS native online mode: touch-driven quick match, direct UDP, sounds, resign, rematch with flipped board, hosted room, joined room, leave/disconnect
+quick match + rematch move latency (touch to peer / peer to app) ms: [211, 970, 218, 1244, 255, 1047, 131, 1167, 1285, 276, 1351, 345]
+room games move latency ms: [431, 1358, 1339, 256]
+relay accepted=35 forwarded=36 rejected=0
