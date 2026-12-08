@@ -7,7 +7,10 @@ final class CoffeeTests:XCTestCase {
     @MainActor func testStoreKitPurchaseRestoreRefundAndLevelGate()async throws {
         guard #available(iOS 17.0,*) else{throw XCTSkip("StoreKitTest purchase generation requires iOS 17; the application supports iOS 16.")}
         guard isNativeUnitTestHost && CoffeeStore.shared.fixture else{XCTFail("Unit host must not start the live store or advertising SDK before StoreKitTest setup");return}
-        executionTimeAllowance=180;NSLog("Coffee StoreKit: begin session setup")
+        // The simulator's StoreKit Test purchase alone took 114 s in the last passing run (October 21) and has
+        // exceeded the old 3-minute allowance in every run since; this test alone gets 6 minutes (the owner's
+        // decision, December 8). What it checks is unchanged; the other tests keep the 3-minute default.
+        executionTimeAllowance=360;NSLog("Coffee StoreKit: begin session setup")
         // Synchronous StoreKitTest setup/reset can wait for callbacks from the app.
         // Do not block the main actor that handles those callbacks.
         let session=try await Task.detached {let value=try SKTestSession(configurationFileNamed:"CoffeeSupport");value.disableDialogs=true;value.clearTransactions();return value}.value

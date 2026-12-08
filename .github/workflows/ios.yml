@@ -21,7 +21,8 @@ jobs:
   ios:
     if: github.event_name != 'workflow_dispatch' || !inputs.screenshots_only
     runs-on: macos-15
-    timeout-minutes: 60
+    # Room for the signed archive, the upload, Apple's build processing and the review submission after the tests.
+    timeout-minutes: 110
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     defaults:
@@ -59,7 +60,7 @@ jobs:
           xcodebuild -project BeniShogi.xcodeproj -scheme BeniShogi -configuration Release -destination 'generic/platform=iOS' -derivedDataPath "$PWD/build/DeviceData" -resultBundlePath "$PWD/outputs/DeviceBuild.xcresult" CODE_SIGNING_ALLOWED=NO build 2>&1 | tee outputs/device-build.txt
       - name: Install and test real iOS application
         working-directory: ios
-        timeout-minutes: 25
+        timeout-minutes: 30
         run: |
           set -euo pipefail
           # Online tests play against the Android client through a relay on this Mac (shared with the simulator).
@@ -77,7 +78,7 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b
           args=(-project BeniShogi.xcodeproj -scheme BeniShogi -configuration Debug -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath build/DerivedData -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=-)
           xcodebuild "${args[@]}" build-for-testing 2>&1 | tee outputs/simulator-build.txt
-          if env TEST_RUNNER_BENI_UNIT_TEST_HOST=1 xcodebuild "${args[@]}" -resultBundlePath outputs/Tests.xcresult -only-testing:BeniShogiTests -test-timeouts-enabled YES -maximum-test-execution-time-allowance 180 test-without-building 2>&1 | tee outputs/simulator-tests.txt; then UNIT_STATUS=0; else UNIT_STATUS=$?; fi
+          if env TEST_RUNNER_BENI_UNIT_TEST_HOST=1 xcodebuild "${args[@]}" -resultBundlePath outputs/Tests.xcresult -only-testing:BeniShogiTests -test-timeouts-enabled YES -default-test-execution-time-allowance 180 -maximum-test-execution-time-allowance 360 test-without-building 2>&1 | tee outputs/simulator-tests.txt; then UNIT_STATUS=0; else UNIT_STATUS=$?; fi
           # Seed the real OS pasteboard immediately before the UI flow, after StoreKit tests.
           xcrun simctl pbcopy "$UDID" < ../native-three-minute/tests/fixtures/shogi_quest_79.kif
           xcodebuild "${args[@]}" -resultBundlePath outputs/UITests.xcresult -only-testing:BeniShogiUITests -skip-testing:BeniShogiUITests/FlowTests/testStoreScreenshots test-without-building 2>&1 | tee -a outputs/simulator-tests.txt
