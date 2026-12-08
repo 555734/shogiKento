@@ -1,0 +1,68 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 750037 Realtime: 750037
+
+** MEMINFO in pid 3397 [com.presentsoft.shogi3minutes] **
+                   Pss  Private  Private     Swap      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap   167949   167908        0        0   171672   194772   183763     6889
+  Dalvik Heap     5494     5384        0        0    13092     8428     4214     4214
+ Dalvik Other    11114     2800        0        0    20044                           
+        Stack     1416     1416        0        0     1424                           
+       Ashmem      198      168        0        0      924                           
+    Other dev       21        0       20        0      352                           
+     .so mmap     3912      336      144        0    50840                           
+    .jar mmap     2964        0      116        0    49264                           
+    .apk mmap      311        0       64        0     2260                           
+    .ttf mmap      791        0      528        0     1344                           
+    .dex mmap       49        0       32        0     1000                           
+    .oat mmap       25        0        0        0     1848                           
+    .art mmap     9378     9052        0        0    32064                           
+   Other mmap     8751        4     3468        0    15300                           
+      Unknown    38101    38096        0        0    39020                           
+        TOTAL   250474   225164     4372        0   400448   203200   187977    11103
+ 
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:    14436                          45156
+         Native Heap:   167908                         171672
+                Code:     1488                         123440
+               Stack:     1416                           1424
+            Graphics:        0                              0
+       Private Other:    44288
+              System:    20938
+             Unknown:                                   58756
+ 
+           TOTAL PSS:   250474            TOTAL RSS:   400448      TOTAL SWAP (KB):        0
+ 
+ Objects
+               Views:       36         ViewRootImpl:        1
+         AppContexts:        8           Activities:        2
+              Assets:       22        AssetManagers:        0
+       Local Binders:       22        Proxy Binders:       79
+       Parcel memory:       13         Parcel count:       49
+    Death Recipients:        1             WebViews:        0
+ 
+ Native Allocations
+                         Count                       Total(kB)
+                        ------                         ------
+    Other (malloced):      462                             42
+ Other (nonmalloced):      119                             85
+   Bitmap (malloced):      109                         152660
+ 
+ SQL
+         MEMORY_USED:      406
+  PAGECACHE_OVERFLOW:      134          MALLOC_SIZE:       46
+ 
+ DATABASES
+      pgsz     dbsz   Lookaside(b) cache hits cache misses cache size  Dbname
+PER CONNECTION STATS
+         4       96            123     7    37     9  /data/user/0/com.presentsoft.shogi3minutes/no_backup/androidx.work.workdb
+         4        8                    0     0     0    (attached) temp
+         4       96             32     2    15     3  /data/user/0/com.presentsoft.shogi3minutes/no_backup/androidx.work.workdb (2)
+         4       56            121    56    62    17  /data/user/0/com.presentsoft.shogi3minutes/databases/com.google.android.datatransport.events
+POOL STATS
+     cache hits  cache misses    cache size  Dbname
+             11            73            84  /data/user/0/com.presentsoft.shogi3minutes/no_backup/androidx.work.workdb
+             56            63           119  /data/user/0/com.presentsoft.shogi3minutes/databases/com.google.android.datatransport.events

@@ -1,0 +1,1 @@
+PASS evaluation graph sweep: 419 assertions; 79 searches for 80 positions (final checkmate needs none), first to last
