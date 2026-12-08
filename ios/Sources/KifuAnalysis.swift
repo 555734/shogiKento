@@ -189,6 +189,8 @@ struct KifuStats {
     /// One copied record of the archive with its metadata.
     struct Entry {
         let id:String,game:KifuGame,saved:Date
+        /// 戦型 judged from the moves, or nil (not from the standard start, or fewer than KifuOpening.minPlies moves).
+        var opening:KifuOpening?=nil
         /// Played date when the record has one, else the time it was saved; both as yyyyMMddHHmmss.
         var sortKey:Int64 {
             if game.dateKey != 0{return game.dateKey}
@@ -199,13 +201,13 @@ struct KifuStats {
     }
     /// A copied record as an analysis entry, or nil when it has no text. `result` and `moves` are what
     /// the importer found by replaying the moves: a record ending in mate without a written result still has one.
-    static func entry(id:String,source:String,original:String,result:String,moves:Int,saved:Date)->Entry? {
+    static func entry(id:String,source:String,original:String,result:String,moves:Int,saved:Date,positions:[String]=[])->Entry? {
         guard source=="import",!KifuMeta.trim(original).isEmpty,var g=KifuMeta.parse(original) else{return nil}
         if g.outcome == .unknown && g.moves==moves && g.moves>0 {
             if result=="詰み"{g.outcome=KifuMeta.win(g.moves%2==1 ? 1:-1);g.reason="詰み"}
             else if result.hasPrefix("千日手"){g.outcome = .draw;g.reason="千日手"}
         }
-        return Entry(id:id,game:g,saved:saved)
+        return Entry(id:id,game:g,saved:saved,opening:KifuOpening.of(sfens:positions))
     }
 
     struct Tally {
@@ -252,6 +254,13 @@ struct KifuStats {
     var strength=Array(repeating:Tally(),count:3),compared=0
     /// By the opening (戦型) written in the record, most played first.
     var openings=[(String,Tally)]()
+    /// By the 戦型 judged from the moves (KifuOpening): the user's games judged and not judged.
+    var styled=0,unstyled=0
+    /// Formation from the user's side (formNames), the user's and the opponent's strategy (KifuOpening.styles), 相居飛車 kinds.
+    var forms=Array(repeating:Tally(),count:4),myStyles=Array(repeating:Tally(),count:5),opponentStyles=Array(repeating:Tally(),count:5),kinds=Array(repeating:Tally(),count:5)
+    static let formNames=["相居飛車","対抗形・自分が居飛車","対抗形・自分が振り飛車","相振り飛車"]
+    /// Formation of a judged game from the user's side.
+    static func form(_ o:KifuOpening,_ side:Int)->Int {let me=o.style(side),them=o.style(-side);return me==KifuOpening.ibisha ? (them==KifuOpening.ibisha ? 0:1):(them==KifuOpening.ibisha ? 2:3)}
 
     /// Which side is the user: 1, -1, 0 for none, 2 when both fields match.
     static func side(_ g:KifuGame,_ accounts:[String])->Int {
@@ -260,12 +269,28 @@ struct KifuStats {
         return b && w ? 2:b ? 1:w ? -1:0
     }
     static func site(_ g:KifuGame)->String {g.service.isEmpty ? "サイト不明":g.service}
-    static func accepts(_ g:KifuGame,_ filter:String)->Bool {
+    /// Whether a record passes the filter: site:, event:, or a judged 戦型 of the user's games — style: (the
+    /// user's strategy), versus: (the opponent's), form: (formNames) or kind: (相居飛車 kind). side is the user's.
+    static func accepts(_ e:Entry,_ side:Int,_ filter:String)->Bool {
+        let g=e.game
+        if filter.isEmpty{return true}
         if filter.hasPrefix("site:"){return site(g)==String(filter.dropFirst(5))}
         if filter.hasPrefix("event:"){return g.group==String(filter.dropFirst(6))}
+        let value=filterValue(filter)
+        guard let o=e.opening,side==1 || side == -1 else{return false}
+        if filter.hasPrefix("style:"){return KifuOpening.styles[o.style(side)]==value}
+        if filter.hasPrefix("versus:"){return KifuOpening.styles[o.style(-side)]==value}
+        if filter.hasPrefix("form:"){return formNames[form(o,side)]==value}
+        if filter.hasPrefix("kind:"){return o.kind>=0 && KifuOpening.kinds[o.kind]==value}
         return true
     }
-    static func filterLabel(_ filter:String)->String {filter.isEmpty ? "すべての棋譜":String(filter[filter.index(after:filter.firstIndex(of:":") ?? filter.startIndex)...])}
+    static func filterValue(_ filter:String)->String {String(filter[filter.index(after:filter.firstIndex(of:":") ?? filter.startIndex)...])}
+    static func filterLabel(_ filter:String)->String {
+        if filter.isEmpty{return "すべての棋譜"}
+        if filter.hasPrefix("style:"){return "自分が"+filterValue(filter)}
+        if filter.hasPrefix("versus:"){return "相手が"+filterValue(filter)}
+        return filterValue(filter)
+    }
     static func newestFirst(_ entries:[Entry])->[Entry] {entries.sorted{a,b in a.sortKey != b.sortKey ? a.sortKey>b.sortKey:a.id<b.id}}
     /// One entry per game: the same game copied twice (other comments or spacing) is counted once.
     static func unique(_ entries:[Entry])->(entries:[Entry],removed:Int) {
@@ -279,10 +304,9 @@ struct KifuStats {
         let u=KifuStats.unique(entries);duplicates=u.removed;records=u.entries.count
         var wins=[Int](),losses=[Int](),winCount=[String:Int](),lossCount=[String:Int](),groupTally=[String:Tally]()
         for e in u.entries {
-            let g=e.game
-            guard KifuStats.accepts(g,filter) else{filteredOut+=1;continue}
+            let g=e.game,side=KifuStats.side(g,accounts)
+            guard KifuStats.accepts(e,side,filter) else{filteredOut+=1;continue}
             listed.append(e)
-            let side=KifuStats.side(g,accounts)
             if side==0{unmatched+=1;continue}
             if side==2{bothMatched+=1;continue}
             let m=Mine(e,side:side);mine.append(m);all.add(m.result)
@@ -325,6 +349,10 @@ struct KifuStats {
             }
             if let k=KifuStats.compare(KifuStats.strength(g.player(m.side)),KifuStats.strength(g.player(-m.side))){strength[k].add(m.result);compared+=1}
             if !g.opening.isEmpty{byOpening[g.opening,default:Tally()].add(m.result)}
+            if let o=m.entry.opening {
+                styled+=1;forms[KifuStats.form(o,m.side)].add(m.result);myStyles[o.style(m.side)].add(m.result);opponentStyles[o.style(-m.side)].add(m.result)
+                if o.kind>=0{kinds[o.kind].add(m.result)}
+            }else{unstyled+=1}
         }
         months=byMonth.sorted{$0.key<$1.key}.suffix(KifuStats.monthCount).map{($0.key,$0.value)}
         openings=byOpening.sorted{a,b in a.value.games != b.value.games ? a.value.games>b.value.games:a.key<b.key}.map{($0.key,$0.value)}
@@ -390,6 +418,16 @@ struct KifuStats {
             bands+=1;if best<0 || r>(timeBands[best].rate ?? 0){best=k}
         }
         if bands>=2{out.append("勝率が最も高い時間帯は\(KifuStats.bandNames[best])（\(KifuStats.bandHours[best])）の\(p(timeBands[best].rate))です。")}
+        if styled>0 {
+            var top=0;for k in 1..<myStyles.count where myStyles[k].games>myStyles[top].games{top=k}
+            if myStyles[top].games>=3,let r=myStyles[top].rate{out.append("指し手から判定した自分の戦法は\(KifuOpening.styles[top])が最も多く\(myStyles[top].games)局、勝率\(p(r))です。")}
+            var worst = -1,styles=0
+            for k in 0..<opponentStyles.count {
+                guard opponentStyles[k].decided>=3,let r=opponentStyles[k].rate else{continue}
+                styles+=1;if worst<0 || r<(opponentStyles[worst].rate ?? 0){worst=k}
+            }
+            if styles>=2{let t=opponentStyles[worst];out.append("相手の戦法では、\(KifuOpening.styles[worst])を相手にした勝率が最も低く\(p(t.rate))（\(t.wins)勝\(t.losses)敗）です。")}
+        }
         if let top=openings.first,top.1.games>=2,let r=top.1.rate{out.append("棋譜に記載の戦型では\(top.0)が最も多く\(top.1.games)局、勝率\(p(r))です。")}
         return out
     }
@@ -422,4 +460,80 @@ struct KifuStats {
     /// Rounded half up to one decimal, so Android and iOS always print the same value.
     static func percent(_ rate:Double?)->String {rate.map{String(format:"%.1f%%",($0*1000+0.5).rounded(.down)/10)} ?? "―"}
     static func word(_ r:Result)->String {switch r{case .win:return "勝ち";case .loss:return "負け";case .draw:return "引き分け";case .other:return "結果なし"}}
+}
+
+/// 戦型 of a copied record, judged from its moves (the archive keeps every position). Android has the same
+/// rules in KifuOpening.java (the rules are written out there); tests/fixtures/opening_games.txt holds real openings.
+struct KifuOpening: Equatable {
+    static let start="lnsgkgsnl/1r5b1/ppppppppp/9/9/9/PPPPPPPPP/1B5R1/LNSGKGSNL"
+    static let minPlies=20,rookPlies=30,shapePlies=40
+    static let ibisha=0
+    static let styles=["居飛車","中飛車","四間飛車","三間飛車","向かい飛車"]
+    /// 相居飛車 kinds, in the order they are tested.
+    static let yokofu=0,aigakari=1,kakugawari=2,yagura=3,other=4
+    static let kinds=["横歩取り","相掛かり","角換わり","矢倉","その他の相居飛車"]
+    /// Strategy of sente and gote (index of styles), and the 相居飛車 kind or -1.
+    let black:Int,white:Int,kind:Int
+    func style(_ side:Int)->Int {side==1 ? black:white}
+    /// "先手 居飛車・後手 四間飛車（対抗形）", or the 相居飛車 kind.
+    var describe:String {
+        if kind>=0{return KifuOpening.kinds[kind]+"（相居飛車）"}
+        return "先手 \(KifuOpening.styles[black])・後手 \(KifuOpening.styles[white])（\(black != KifuOpening.ibisha && white != KifuOpening.ibisha ? "相振り飛車":"対抗形")）"
+    }
+    /// The archive's positions: full SFEN strings ("board side hands ply").
+    static func of(sfens:[String])->KifuOpening? {
+        var boards=[String](),hands=[String]()
+        for s in sfens{let p=s.split(separator:" ",omittingEmptySubsequences:false);guard p.count>=3 else{return nil};boards.append(String(p[0]));hands.append(String(p[2]))}
+        return of(boards:boards,hands:hands)
+    }
+    /// The opening of a game from its positions (SFEN board field and SFEN hands of each), or nil.
+    static func of(boards:[String],hands:[String])->KifuOpening? {
+        guard !boards.isEmpty,boards.count==hands.count,boards[0]==start else{return nil}
+        let plies=boards.count-1;guard plies>=minPlies else{return nil}
+        var count=[Array(repeating:0,count:10),Array(repeating:0,count:10)],last=count,swung=[false,false]
+        for i in 0...min(plies,rookPlies) {
+            guard let g=grid(boards[i]) else{return nil}
+            var sente = -1,gote = -1,nSente=0,nGote=0
+            for k in 0..<81{if g[k]=="R" || g[k]=="+R"{nSente+=1;sente=k}else if g[k]=="r" || g[k]=="+r"{nGote+=1;gote=k}}
+            if nSente != 1 || nGote != 1{break}
+            if g[sente]=="R"{let f=9-sente%9,r=sente/9+1;if r>=6{count[0][f]+=1;last[0][f]=i};if r==8 && f>=5 && f<=8{swung[0]=true}}
+            if g[gote]=="r"{let f=9-gote%9,r=gote/9+1;if r<=4{count[1][f]+=1;last[1][f]=i};if r==2 && f>=2 && f<=5{swung[1]=true}}
+        }
+        var style=[0,0]
+        for side in 0..<2 where swung[side] {
+            var best = -1
+            for f in (side==0 ? 5...8:2...5) where best<0 || count[side][f]>count[side][best] || count[side][f]==count[side][best] && last[side][f]>last[side][best]{best=f}
+            style[side]=side==0 ? best-4:6-best
+        }
+        var kind = -1
+        if style[0]==ibisha && style[1]==ibisha {
+            kind=other
+            guard var before=grid(boards[0]) else{return nil}
+            for i in stride(from:1,through:min(plies,shapePlies),by:1) {
+                guard let g=grid(boards[i]) else{return nil};let h=hands[i]
+                func at(_ b:[String],_ f:Int,_ r:Int)->String {b[(r-1)*9+9-f]}
+                if at(g,3,4)=="R" && at(before,3,4)=="p" || at(g,7,6)=="r" && at(before,7,6)=="P"{kind=yokofu;break}
+                if at(g,2,4)=="R" && at(g,7,7)=="P" || at(g,8,6)=="r" && at(g,3,3)=="p"{kind=aigakari;break}
+                if h.contains("B") && h.contains("b"){kind=kakugawari;break}
+                if at(g,7,7)=="S" && at(g,7,8)=="G" && ["G","S"].contains(at(g,6,7)) || at(g,3,3)=="s" && at(g,3,2)=="g" && ["g","s"].contains(at(g,4,3)){kind=yagura;break}
+                before=g
+            }
+        }
+        return KifuOpening(black:style[0],white:style[1],kind:kind)
+    }
+    /// Squares of an SFEN board, index (rank-1)*9+(9-file), "" when empty; nil for a malformed board.
+    static func grid(_ board:String)->[String]? {
+        var out=Array(repeating:"",count:81);let rows=board.split(separator:"/",omittingEmptySubsequences:false);guard rows.count==9 else{return nil}
+        for (r,row) in rows.enumerated() {
+            var c=0,promoted=false
+            for ch in row {
+                if let n=ch.wholeNumberValue,!promoted,n>=1{c+=n;continue}
+                if ch=="+"{if promoted{return nil};promoted=true;continue}
+                guard c<9,ch.isLetter else{return nil}
+                out[r*9+c]=(promoted ? "+":"")+String(ch);c+=1;promoted=false
+            }
+            guard c==9,!promoted else{return nil}
+        }
+        return out
+    }
 }

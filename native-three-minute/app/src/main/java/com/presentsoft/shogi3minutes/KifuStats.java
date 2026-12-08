@@ -28,7 +28,9 @@ final class KifuStats {
  /** One copied record of the archive with its metadata. */
  static final class Entry {
   final String id;final KifuParser.Game game;final long saved;
-  Entry(String id,KifuParser.Game game,long saved){this.id=id;this.game=game;this.saved=saved;}
+  /** 戦型 judged from the moves, or null (not from the standard start, or fewer than KifuOpening.MIN_PLIES moves). */
+  final KifuOpening opening;
+  Entry(String id,KifuParser.Game game,long saved,KifuOpening opening){this.id=id;this.game=game;this.saved=saved;this.opening=opening;}
   /** Played date when the record has one, else the time it was saved; both as yyyyMMddHHmmss. */
   long sortKey(){if(game.dateKey!=0)return game.dateKey;Calendar c=Calendar.getInstance();c.setTimeInMillis(saved);return ((((c.get(Calendar.YEAR)*100L+c.get(Calendar.MONTH)+1)*100+c.get(Calendar.DAY_OF_MONTH))*100+c.get(Calendar.HOUR_OF_DAY))*100+c.get(Calendar.MINUTE))*100+c.get(Calendar.SECOND);}
  }
@@ -46,7 +48,7 @@ final class KifuStats {
    if("詰み".equals(r.result)){g.outcome=KifuParser.win(g.moves%2==1?KifuParser.BLACK:KifuParser.WHITE);g.reason="詰み";}
    else if(r.result.startsWith("千日手")){g.outcome=KifuParser.DRAW;g.reason="千日手";}
   }
-  return new Entry(r.id,g,r.created);
+  return new Entry(r.id,g,r.created,KifuOpening.of(r.positions));
  }
  /** Copied records of the archive, plus how many records were skipped (no text). */
  static List<Entry> entries(List<SavedRecord> records,int[] withoutText){
@@ -114,6 +116,15 @@ final class KifuStats {
  final Tally[] strength={new Tally(),new Tally(),new Tally()};int compared;
  /** By the opening (戦型) written in the record. */
  final LinkedHashMap<String,Tally> openings=new LinkedHashMap<>();
+ /** By the 戦型 judged from the moves (KifuOpening): the user's games judged and not judged. */
+ int styled,unstyled;
+ /** Formation from the user's side (FORMS), the user's and the opponent's strategy (KifuOpening.STYLES), 相居飛車 kinds. */
+ final Tally[] forms=tallies(4),myStyles=tallies(5),opponentStyles=tallies(5),kinds=tallies(5);
+ static final int AI_IBISHA=0,TAIKO_IBISHA=1,TAIKO_FURIBISHA=2,AI_FURIBISHA=3;
+ static final String[] FORMS={"相居飛車","対抗形・自分が居飛車","対抗形・自分が振り飛車","相振り飛車"};
+ static Tally[] tallies(int n){Tally[] t=new Tally[n];for(int i=0;i<n;i++)t[i]=new Tally();return t;}
+ /** Formation of a judged game from the user's side. */
+ static int form(KifuOpening o,int side){int me=o.style(side),them=o.style(-side);return me==KifuOpening.IBISHA?(them==KifuOpening.IBISHA?AI_IBISHA:TAIKO_IBISHA):(them==KifuOpening.IBISHA?TAIKO_FURIBISHA:AI_FURIBISHA);}
 
  private KifuStats(List<String> accounts,String filter){this.accounts=accounts;this.filter=filter==null?"":filter;for(int i=0;i<7;i++)weekdays[i]=new Tally();}
 
@@ -124,13 +135,28 @@ final class KifuStats {
   return b&&w?2:b?KifuParser.BLACK:w?KifuParser.WHITE:0;
  }
  static String siteOf(KifuParser.Game g){return g.service.isEmpty()?"サイト不明":g.service;}
- static boolean accepts(KifuParser.Game g,String filter){
-  if(filter==null||filter.isEmpty())return true;
+ /**
+  * Whether a record passes the filter: site:, event:, or a judged 戦型 of the user's games — style: (the
+  * user's strategy), versus: (the opponent's), form: (FORMS) or kind: (相居飛車 kind). side is the user's.
+  */
+ static boolean accepts(Entry e,int side,String filter){
+  if(filter==null||filter.isEmpty())return true;KifuParser.Game g=e.game;
   if(filter.startsWith("site:"))return siteOf(g).equals(filter.substring(5));
   if(filter.startsWith("event:"))return g.group().equals(filter.substring(6));
+  String value=filter.substring(filter.indexOf(':')+1);KifuOpening o=e.opening;
+  if(o==null||side!=KifuParser.BLACK&&side!=KifuParser.WHITE)return false;
+  if(filter.startsWith("style:"))return KifuOpening.STYLES[o.style(side)].equals(value);
+  if(filter.startsWith("versus:"))return KifuOpening.STYLES[o.style(-side)].equals(value);
+  if(filter.startsWith("form:"))return FORMS[form(o,side)].equals(value);
+  if(filter.startsWith("kind:"))return o.kind>=0&&KifuOpening.KINDS[o.kind].equals(value);
   return true;
  }
- static String filterLabel(String filter){return filter==null||filter.isEmpty()?"すべての棋譜":filter.substring(filter.indexOf(':')+1);}
+ static String filterLabel(String filter){
+  if(filter==null||filter.isEmpty())return "すべての棋譜";String value=filter.substring(filter.indexOf(':')+1);
+  if(filter.startsWith("style:"))return "自分が"+value;
+  if(filter.startsWith("versus:"))return "相手が"+value;
+  return value;
+ }
 
  /** Newest first (played date, else saved time), then by id for a stable order. */
  static List<Entry> newestFirst(List<Entry> entries){
@@ -152,10 +178,9 @@ final class KifuStats {
   ArrayList<Integer> wins=new ArrayList<>(),losses=new ArrayList<>();
   HashMap<String,Integer> winReasons=new HashMap<>(),lossReasons=new HashMap<>();HashMap<String,Tally> groups=new HashMap<>();
   for(Entry e:games){
-   KifuParser.Game g=e.game;
-   if(!accepts(g,s.filter)){s.filteredOut++;continue;}
+   KifuParser.Game g=e.game;int side=side(g,accounts);
+   if(!accepts(e,side,s.filter)){s.filteredOut++;continue;}
    s.listed.add(e);
-   int side=side(g,accounts);
    if(side==0){s.unmatched++;continue;}
    if(side==2){s.bothMatched++;continue;}
    Mine m=new Mine(e,side);s.mine.add(m);s.all.add(m.result);
@@ -200,6 +225,12 @@ final class KifuStats {
    if(game.dateKey==0)s.untimed++;
    int k=compare(strength(game.player(m.side)),strength(game.player(-m.side)));if(k>=0){s.strength[k].add(m.result);s.compared++;}
    if(!game.opening.isEmpty())byOpening.computeIfAbsent(game.opening,x->new Tally()).add(m.result);
+   KifuOpening o=m.entry.opening;
+   if(o==null)s.unstyled++;
+   else{
+    s.styled++;s.forms[form(o,m.side)].add(m.result);s.myStyles[o.style(m.side)].add(m.result);s.opponentStyles[o.style(-m.side)].add(m.result);
+    if(o.kind>=0)s.kinds[o.kind].add(m.result);
+   }
   }
   ArrayList<String> keys=new ArrayList<>(byMonth.keySet());for(String key:keys.subList(Math.max(0,keys.size()-MONTHS),keys.size()))s.months.put(key,byMonth.get(key));
   ArrayList<Map.Entry<String,Tally>> o=new ArrayList<>(byOpening.entrySet());
@@ -264,6 +295,12 @@ final class KifuStats {
   }
   int best=-1,bands=0;for(int k=0;k<4;k++){if(timeBands[k].decided()<3)continue;bands++;if(best<0||timeBands[k].rate()>timeBands[best].rate())best=k;}
   if(bands>=2)out.add("勝率が最も高い時間帯は"+TIME_BANDS[best]+"（"+TIME_HOURS[best]+"）の"+percent(timeBands[best].rate())+"です。");
+  if(styled>0){
+   int top=0;for(int k=1;k<myStyles.length;k++)if(myStyles[k].games()>myStyles[top].games())top=k;
+   if(myStyles[top].games()>=3&&myStyles[top].decided()>0)out.add("指し手から判定した自分の戦法は"+KifuOpening.STYLES[top]+"が最も多く"+myStyles[top].games()+"局、勝率"+percent(myStyles[top].rate())+"です。");
+   int worst=-1,styles=0;for(int k=0;k<opponentStyles.length;k++){if(opponentStyles[k].decided()<3)continue;styles++;if(worst<0||opponentStyles[k].rate()<opponentStyles[worst].rate())worst=k;}
+   if(styles>=2)out.add("相手の戦法では、"+KifuOpening.STYLES[worst]+"を相手にした勝率が最も低く"+percent(opponentStyles[worst].rate())+"（"+opponentStyles[worst].wins+"勝"+opponentStyles[worst].losses+"敗）です。");
+  }
   if(!openings.isEmpty()){Map.Entry<String,Tally> top=openings.entrySet().iterator().next();if(top.getValue().games()>=2&&top.getValue().decided()>0)out.add("棋譜に記載の戦型では"+top.getKey()+"が最も多く"+top.getValue().games()+"局、勝率"+percent(top.getValue().rate())+"です。");}
   return out;
  }

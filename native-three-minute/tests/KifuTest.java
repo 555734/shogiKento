@@ -102,7 +102,15 @@ public final class KifuTest {
    "負け方は投了が10局（77%）、時間切れが3局（23%）です。",
    "相手の段級・レートとの比較では、格上に0勝1敗、同格に4勝6敗、格下に2勝1敗です。",
    "勝率が最も高い時間帯は深夜（23〜5時）の100.0%です。",
+   "指し手から判定した自分の戦法は居飛車が最も多く19局、勝率35.3%です。",
+   "相手の戦法では、三間飛車を相手にした勝率が最も低く0.0%（0勝3敗）です。",
    "棋譜に記載の戦型では四間飛車が最も多く6局、勝率50.0%です。"),"takeaways");
+  // 戦型 judged from the moves (expected values from tests' python-shogi replay of the same KIF texts).
+  eq(s.styled+"/"+s.unstyled,"24/0","every own game judged");
+  eq(tallies(s.forms),"[5-7-1-1, 1-4-0-0, 2-1-0-0, 1-1-0-0]","相居飛車, 対抗形 (居飛車 / 振り飛車 side), 相振り飛車");
+  eq(tallies(s.myStyles),"[6-11-1-1, 1-0-0-0, 2-0-0-0, 0-2-0-0, 0-0-0-0]","own strategy");
+  eq(tallies(s.opponentStyles),"[7-8-1-1, 0-2-0-0, 2-0-0-0, 0-3-0-0, 0-0-0-0]","opponent strategy");
+  eq(tallies(s.kinds),"[0-0-0-0, 0-0-0-0, 0-0-0-0, 0-0-0-0, 5-7-1-1]","random-looking games are その他の相居飛車");
   eq(KifuStats.compute(entries,Collections.singletonList("kento_l"),"").insights().size(),0,"two games: nothing to say yet");
   // Decorations: kanji and digit ranks, 級, R ratings; a rank and a rating never compare.
   eq(Arrays.toString(KifuStats.strength("kento 初段")),"[2, 1]","初段");eq(Arrays.toString(KifuStats.strength("a 十二段")),"[2, 12]","十二");eq(Arrays.toString(KifuStats.strength("a 二十段")),"[2, 20]","二十");
@@ -148,6 +156,35 @@ public final class KifuTest {
   eq(KifuParser.parse("終了日時：2026年5月3日\n"+head+"1 ７六歩(77)\n").dateKey,20260503000000L,"end date fallback, kanji date");
   ok(KifuParser.parse("ordinary text")==null,"no game");
   eq(KifuParser.parse("先手：ｋｅｎｔｏ　三段\n後手：b\n1 ７六歩(77)\n").black,"kento 三段","NFKC names");
+
+  // 9. 戦型 from the moves: real openings (tests/fixtures/opening_games.txt, legal by python-shogi).
+  List<String> openings=new ArrayList<>();
+  for(String part:Files.readString(fixtures.resolve("opening_games.txt"),StandardCharsets.UTF_8).split("=====\n"))if(!part.trim().isEmpty())openings.add(part);
+  eq(openings.size(),12,"opening fixture games");
+  String[] judged={"居飛車|居飛車|横歩取り","居飛車|居飛車|角換わり","居飛車|居飛車|相掛かり","居飛車|居飛車|矢倉","四間飛車|居飛車|-","居飛車|中飛車|-",
+   "三間飛車|居飛車|-","向かい飛車|三間飛車|-","居飛車|四間飛車|-","三間飛車|居飛車|-","居飛車|居飛車|その他の相居飛車","none"};
+  File openingDir=Files.createTempDirectory("openings").toFile();RecordStore openingStore=new RecordStore(openingDir);
+  for(int i=0;i<openings.size();i++){
+   SavedRecord r=SavedRecord.imported(KifRecord.parse(openings.get(i)));openingStore.save(r);KifuOpening o=KifuStats.entry(openingStore.read(r.id)).opening;
+   eq(o==null?"none":KifuOpening.STYLES[o.black]+"|"+KifuOpening.STYLES[o.white]+"|"+(o.kind<0?"-":KifuOpening.KINDS[o.kind]),judged[i],"opening "+i);
+  }
+  List<KifuStats.Entry> openingEntries=KifuStats.entries(openingStore.list(),null);List<String> me=Collections.singletonList("kento_s");
+  KifuStats o=KifuStats.compute(openingEntries,me,"");
+  eq(o.mine.size(),12,"kento_s games");eq(o.styled+"/"+o.unstyled,"11/1","the 15-move game is not judged");
+  eq(tallies(o.forms),"[4-1-0-0, 0-2-0-0, 2-1-0-0, 0-1-0-0]","formations");
+  eq(tallies(o.myStyles),"[4-3-0-0, 0-0-0-0, 2-0-0-0, 0-1-0-0, 0-1-0-0]","own strategy: 4→3 counts as 三間飛車 (longest on the 7筋)");
+  eq(tallies(o.opponentStyles),"[6-2-0-0, 0-1-0-0, 0-0-0-0, 0-2-0-0, 0-0-0-0]","opponent strategy");
+  eq(tallies(o.kinds),"[1-0-0-0, 0-1-0-0, 1-0-0-0, 1-0-0-0, 1-0-0-0]","相居飛車 kinds");
+  ok(o.insights().contains("指し手から判定した自分の戦法は居飛車が最も多く7局、勝率57.1%です。"),"strategy takeaway");
+  KifuStats shiken=KifuStats.compute(openingEntries,me,"style:四間飛車");eq(shiken.all.wins+"-"+shiken.all.losses,"2-0","own 四間飛車 (sente and gote)");eq(shiken.listed.size(),2,"listed");eq(shiken.filteredOut,10,"others filtered");
+  eq(KifuStats.compute(openingEntries,me,"versus:三間飛車").all.losses,2,"against 三間飛車");eq(KifuStats.compute(openingEntries,me,"form:相居飛車").all.wins,4,"相居飛車");
+  eq(KifuStats.compute(openingEntries,me,"kind:矢倉").mine.size(),1,"矢倉");eq(KifuStats.compute(openingEntries,Collections.emptyList(),"style:居飛車").listed.size(),0,"style filters need the user's side");
+  eq(KifuStats.filterLabel("style:四間飛車")+"/"+KifuStats.filterLabel("versus:居飛車")+"/"+KifuStats.filterLabel("kind:矢倉"),"自分が四間飛車/相手が居飛車/矢倉","filter labels");
+  // Only games from the standard start with at least 20 moves; malformed boards are not judged.
+  List<String> start=Collections.nCopies(21,KifuOpening.START+" -");eq(KifuOpening.of(start).black,KifuOpening.IBISHA,"no rook move: 居飛車");
+  eq(KifuOpening.of(start.subList(0,20)),null,"19 moves");eq(KifuOpening.of(Collections.nCopies(21,"4k4/9/9/9/9/9/9/9/4K4 -")),null,"not the standard start");
+  ArrayList<String> broken=new ArrayList<>(start);broken.set(5,"lnsgkgsnl/1r5b1/9 -");eq(KifuOpening.of(broken),null,"malformed board");
+  eq(Arrays.toString(KifuOpening.grid("+R8/9/9/9/9/9/9/9/8p")).replace("null","."),"[+R"+", .".repeat(79)+", p]","promoted piece and file order");
 
   System.out.println("PASS record analysis: "+checks+" assertions; "+s.mine.size()+" own games, "+s.all.wins+" wins, "+s.all.losses+" losses");
  }

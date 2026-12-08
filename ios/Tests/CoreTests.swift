@@ -137,7 +137,10 @@ final class CoreTests:XCTestCase {
         XCTAssertEqual(s.timeBands.map(t),["1-4-0-0","2-0-0-0","3-9-1-1","3-0-0-0"]);XCTAssertEqual(s.weekdays.map(t),["1-2-0-0","1-3-0-0","1-3-1-0","2-1-0-0","0-0-0-1","1-3-0-0","3-1-0-0"])
         XCTAssertEqual(s.strength.map(t),["0-1-0-0","4-6-0-0","2-1-0-0"]);XCTAssertEqual(s.compared,14)
         XCTAssertEqual(s.openings.map{"\($0.0)=\(t($0.1))"},["四間飛車=3-3-0-0","居飛車=0-2-0-0","三間飛車=1-0-0-0","向かい飛車=0-1-0-0"])
-        XCTAssertEqual(s.insights(),["直近10局は4勝6敗（40.0%）で、通算の勝率（40.9%）とほぼ同じです。","いま2連敗中です（最長連勝3・最長連敗6）。","先手の勝率（50.0%）が後手（30.0%）より20.0ポイント高いです。","負けた将棋は81〜100手が最も多く、5局です。","負け方は投了が10局（77%）、時間切れが3局（23%）です。","相手の段級・レートとの比較では、格上に0勝1敗、同格に4勝6敗、格下に2勝1敗です。","勝率が最も高い時間帯は深夜（23〜5時）の100.0%です。","棋譜に記載の戦型では四間飛車が最も多く6局、勝率50.0%です。"])
+        XCTAssertEqual(s.insights(),["直近10局は4勝6敗（40.0%）で、通算の勝率（40.9%）とほぼ同じです。","いま2連敗中です（最長連勝3・最長連敗6）。","先手の勝率（50.0%）が後手（30.0%）より20.0ポイント高いです。","負けた将棋は81〜100手が最も多く、5局です。","負け方は投了が10局（77%）、時間切れが3局（23%）です。","相手の段級・レートとの比較では、格上に0勝1敗、同格に4勝6敗、格下に2勝1敗です。","勝率が最も高い時間帯は深夜（23〜5時）の100.0%です。","指し手から判定した自分の戦法は居飛車が最も多く19局、勝率35.3%です。","相手の戦法では、三間飛車を相手にした勝率が最も低く0.0%（0勝3敗）です。","棋譜に記載の戦型では四間飛車が最も多く6局、勝率50.0%です。"])
+        // 戦型 judged from the moves of every imported game (same values as KifuTest).
+        XCTAssertEqual("\(s.styled)/\(s.unstyled)","24/0");XCTAssertEqual(s.forms.map(t),["5-7-1-1","1-4-0-0","2-1-0-0","1-1-0-0"])
+        XCTAssertEqual(s.myStyles.map(t),["6-11-1-1","1-0-0-0","2-0-0-0","0-2-0-0","0-0-0-0"]);XCTAssertEqual(s.opponentStyles.map(t),["7-8-1-1","0-2-0-0","2-0-0-0","0-3-0-0","0-0-0-0"])
         XCTAssertEqual(KifuStats.strength("a 十二段")?.value,12);XCTAssertEqual(KifuStats.strength("a ３級")?.value,-2);XCTAssertEqual(KifuStats.strength("kento_81 R1650")?.value,1650);XCTAssertNil(KifuStats.strength("Kento24"))
         XCTAssertEqual(KifuStats.weekday(2000,2,29),1);XCTAssertEqual(KifuStats.percent(0.00125),"0.1%")
         let wars=KifuStats(entries,accounts:accounts,filter:"site:将棋ウォーズ");XCTAssertEqual("\(wars.all.wins)-\(wars.all.losses)","4-6")
@@ -147,6 +150,33 @@ final class CoreTests:XCTestCase {
         let defaults=try XCTUnwrap(UserDefaults(suiteName:"analysis-test-"+UUID().uuidString))
         AnalysisSettings.save(accounts:accounts,filter:"event:x",defaults);XCTAssertEqual(AnalysisSettings.accounts(defaults),accounts);XCTAssertEqual(AnalysisSettings.filter(defaults),"event:x")
         AnalysisSettings.reset(defaults);XCTAssertTrue(AnalysisSettings.accounts(defaults).isEmpty)
+    }
+    /// 戦型 from the moves: real openings (tests/fixtures/opening_games.txt, legal by python-shogi) through the
+    /// real importer and archive; the same values as Android's KifuTest.
+    func testOpeningsJudgedFromMoves()throws {
+        let url=try XCTUnwrap(Bundle(for:Self.self).url(forResource:"opening_games",withExtension:"txt"))
+        let games=try String(contentsOf:url,encoding:.utf8).components(separatedBy:"=====\n").filter{!$0.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty}
+        XCTAssertEqual(games.count,12)
+        let dir=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString),store=try RecordStore(root:dir)
+        defer{try? FileManager.default.removeItem(at:dir)}
+        for game in games{try store.save(try KifParser.parse(game))}
+        let entries=KifuStats.entries(try store.list()).entries
+        let judged=Dictionary(uniqueKeysWithValues:entries.map{($0.game.black+"/"+$0.game.white,$0.opening.map{"\(KifuOpening.styles[$0.black])|\(KifuOpening.styles[$0.white])|\($0.kind<0 ? "-":KifuOpening.kinds[$0.kind])"} ?? "none")})
+        XCTAssertEqual(judged["kento_s 二段/yokofu_k 二段"],"居飛車|居飛車|横歩取り");XCTAssertEqual(judged["kakugawari_t 二段/kento_s 二段"],"居飛車|居飛車|角換わり")
+        XCTAssertEqual(judged["kento_s 二段/aigakari_m 三段"],"居飛車|居飛車|相掛かり");XCTAssertEqual(judged["yagura_h 二段/kento_s 二段"],"居飛車|居飛車|矢倉")
+        XCTAssertEqual(judged["kento_s 二段/ibisha_r 二段"],"四間飛車|居飛車|-");XCTAssertEqual(judged["kento_s 二段/gokigen_n 二段"],"居飛車|中飛車|-")
+        XCTAssertEqual(judged["ishida_w 二段/kento_s 二段"],"三間飛車|居飛車|-");XCTAssertEqual(judged["kento_s 二段/aifuri_z 二段"],"向かい飛車|三間飛車|-")
+        XCTAssertEqual(judged["ibisha_q 二段/kento_s 二段"],"居飛車|四間飛車|-");XCTAssertEqual(judged["kento_s 二段/ibisha_v 二段"],"三間飛車|居飛車|-")
+        XCTAssertEqual(judged["kento_s 二段/gangi_y 二段"],"居飛車|居飛車|その他の相居飛車");XCTAssertEqual(judged["kento_s 二段/tanshu_x 二段"],"none")
+        func t(_ x:KifuStats.Tally)->String {"\(x.wins)-\(x.losses)-\(x.draws)-\(x.other)"}
+        let s=KifuStats(entries,accounts:["kento_s"],filter:"")
+        XCTAssertEqual(s.mine.count,12);XCTAssertEqual("\(s.styled)/\(s.unstyled)","11/1")
+        XCTAssertEqual(s.forms.map(t),["4-1-0-0","0-2-0-0","2-1-0-0","0-1-0-0"]);XCTAssertEqual(s.myStyles.map(t),["4-3-0-0","0-0-0-0","2-0-0-0","0-1-0-0","0-1-0-0"])
+        XCTAssertEqual(s.opponentStyles.map(t),["6-2-0-0","0-1-0-0","0-0-0-0","0-2-0-0","0-0-0-0"]);XCTAssertEqual(s.kinds.map(t),["1-0-0-0","0-1-0-0","1-0-0-0","1-0-0-0","1-0-0-0"])
+        XCTAssertTrue(s.insights().contains("指し手から判定した自分の戦法は居飛車が最も多く7局、勝率57.1%です。"))
+        let shiken=KifuStats(entries,accounts:["kento_s"],filter:"style:四間飛車");XCTAssertEqual("\(shiken.all.wins)-\(shiken.all.losses)","2-0");XCTAssertEqual(shiken.filteredOut,10)
+        XCTAssertEqual(KifuStats(entries,accounts:["kento_s"],filter:"versus:三間飛車").all.losses,2);XCTAssertEqual(KifuStats(entries,accounts:["kento_s"],filter:"kind:矢倉").mine.count,1)
+        XCTAssertEqual(KifuStats.filterLabel("style:四間飛車"),"自分が四間飛車")
     }
     func testDurableIndependentArchive()throws {
         let dir=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString),store=try RecordStore(root:dir)

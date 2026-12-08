@@ -6,7 +6,7 @@ extension KifuStats {
     static func entries(_ records:[GameRecord])->(entries:[Entry],withoutText:Int) {
         var out=[Entry](),skipped=0
         for r in records where r.source=="import" {
-            if let e=entry(id:r.id,source:r.source,original:r.original,result:r.result,moves:r.moves,saved:r.created){out.append(e)}else{skipped+=1}
+            if let e=entry(id:r.id,source:r.source,original:r.original,result:r.result,moves:r.moves,saved:r.created,positions:r.positions){out.append(e)}else{skipped+=1}
         }
         return (out,skipped)
     }

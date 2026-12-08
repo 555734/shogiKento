@@ -29,7 +29,7 @@ for idiom,sizes in [('iphone',[(20,2),(20,3),(29,2),(29,3),(40,2),(40,3),(60,2),
 import shogi,shogi.KIF
 fixture=ANDROID/'tests/fixtures/shogi_quest_79.kif';parsed=shogi.KIF.Parser.parse_file(str(fixture))[0];board=shogi.Board();positions=[board.sfen()]
 for move in parsed['moves']:board.push_usi(move);positions.append(board.sfen())
-test=ROOT/'Tests/Fixtures';test.mkdir(parents=True,exist_ok=True);shutil.copy(fixture,test/'quest79.kif');shutil.copy(ANDROID/'tests/fixtures/analysis_games.txt',test/'analysis_games.txt');(test/'quest79.json').write_text(json.dumps(dict(positions=positions,moves=parsed['moves']),ensure_ascii=False),encoding='utf-8')
+test=ROOT/'Tests/Fixtures';test.mkdir(parents=True,exist_ok=True);shutil.copy(fixture,test/'quest79.kif');shutil.copy(ANDROID/'tests/fixtures/analysis_games.txt',test/'analysis_games.txt');shutil.copy(ANDROID/'tests/fixtures/opening_games.txt',test/'opening_games.txt');(test/'quest79.json').write_text(json.dumps(dict(positions=positions,moves=parsed['moves']),ensure_ascii=False),encoding='utf-8')
 assert len(positions)==80 and board.is_checkmate()
 (OUT/'asset-manifest.json').write_text(json.dumps({str(p.relative_to(OUT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in OUT.rglob('*') if p.is_file() and p.name!="asset-manifest.json"},indent=2))
 print('PASS iOS artwork, alpha, original audio, pinned model, licenses, and independent 80-position Quest oracle')
