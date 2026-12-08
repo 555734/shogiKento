@@ -156,14 +156,22 @@ public final class NativeSmokeTest extends Instrumentation {
   try(PrintWriter out=new PrintWriter(new File(getTargetContext().getExternalFilesDir(null),"promotion_popup.txt"))){out.println("PASS on-board promotion picker (no OS dialog): all six piece types; study sente/gote; promote/do-not-promote/cancel; dedicated promoted images; atomic capture/history/graph/undo/sound; leaving zone; no popup for drops/gold/king/already-promoted/outside-zone; match optional and mandatory promotion; time continues while choosing.");}
   main(()->v.restart());
  }
+ /** PIDs of the live processes running this exact executable (zombies have an empty cmdline and are left out). */
+ static Set<Integer> enginePids(String path){Set<Integer> pids=new TreeSet<>();File[] dirs=new File("/proc").listFiles();if(dirs==null)return pids;
+  for(File dir:dirs)try{if(!dir.getName().matches("[0-9]+"))continue;byte[] bytes=java.nio.file.Files.readAllBytes(new File(dir,"cmdline").toPath());if(new String(bytes,"UTF-8").startsWith(path+"\0"))pids.add(Integer.parseInt(dir.getName()));}catch(Exception ignored){}
+  return pids;}
  void compatibilityTests()throws Exception{
   v.ai.worker.submit(()->{v.ai.discard();v.ai.compatibility=false;v.ai.context.getSharedPreferences("native_engine",0).edit().clear().commit();return null;}).get();
+  // The evaluation graph sweep runs its own libyaneuraou.so process (AiEngine.graph). Note every engine process
+  // alive before the analysis engine starts, so the signal goes to the analysis engine's own PID and nothing else.
+  String path=new File(getTargetContext().getApplicationInfo().nativeLibraryDir,"libyaneuraou.so").getPath();Set<Integer> others=enginePids(path);
   main(()->v.configureAi());ready();UsiProcess primary=v.ai.engine;
   check(v.ai.engineFile().equals("libyaneuraou.so"),"normal engine selected before fatal signal");
   // Real SIGSEGV to the actual child process, rather than an invented result.
-  int pid=-1;String path=new File(getTargetContext().getApplicationInfo().nativeLibraryDir,"libyaneuraou.so").getPath();
-  for(File dir:new File("/proc").listFiles())try{if(!dir.getName().matches("[0-9]+"))continue;byte[] bytes=java.nio.file.Files.readAllBytes(new File(dir,"cmdline").toPath());String cmd=new String(bytes,"UTF-8");if(cmd.startsWith(path+"\0")){pid=Integer.parseInt(dir.getName());break;}}catch(Exception ignored){}
-  check(pid>0,"actual engine PID found for fatal-signal recovery test");android.system.Os.kill(pid,11);primary.process.waitFor();
+  Set<Integer> started=enginePids(path);started.removeAll(others);
+  check(started.size()==1,"exactly one new engine PID, the analysis engine's, found for fatal-signal recovery test: new "+started+", already running "+others);
+  int pid=started.iterator().next();android.system.Os.kill(pid,11);
+  check(primary.process.waitFor(20,java.util.concurrent.TimeUnit.SECONDS),"the signalled PID was the analysis engine's process and it exited");
   check(primary.exitCode()!=null&&primary.exitCode()==139,"actual native SIGSEGV reports exit 139");
   main(()->v.configureAi());ready();
   check(v.ai.compatibility&&v.ai.engineFile().equals("libyaneuraou_compat.so"),"dead native process selects actual scalar executable");
