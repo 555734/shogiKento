@@ -33,7 +33,10 @@ final class CoffeeTests:XCTestCase {
         // free so the production Transaction.updates listener can finish it.
         try await Task.detached {let transaction=try XCTUnwrap(session.allTransactions().first);try session.refundTransaction(identifier:transaction.identifier)}.value
         NSLog("Coffee StoreKit: refund simulation completed")
-        let deadline=Date().addingTimeInterval(10)
+        // Up to 60 s for the refund update (owner's decision, December 8): in run 48042577997 the simulator took
+        // 3.5 min for the purchase and the refund update was not delivered within the old 10 s, although the
+        // entitlement check right after it saw the refund. The 6-minute limit for the whole test is unchanged.
+        let deadline=Date().addingTimeInterval(60)
         while coffee.owned && Date()<deadline {try await Task.sleep(nanoseconds:100_000_000)}
         XCTAssertFalse(coffee.owned,"Verified refund update must revoke the purchase")
         await coffee.refresh();XCTAssertFalse(coffee.owned);XCTAssertEqual(coffee.effective(MatchOptions(minutes:3,humanSide:1,level:10)).level,9)

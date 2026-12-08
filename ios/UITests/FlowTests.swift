@@ -97,7 +97,10 @@ final class FlowTests:XCTestCase {
         app.buttons["すべての棋譜"].tap()
         expectation(for:NSPredicate(format:"label == %@","66.7%"),evaluatedWith:app.staticTexts["analysis_rate"]);waitForExpectations(timeout:10)
         let row=app.buttons.matching(NSPredicate(format:"identifier == %@ AND label CONTAINS %@","analysis_row","hayabusa_77")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout:5));for _ in 0..<20{if row.isHittable{break};app.swipeUp()}
+        // Choosing a filter (here すべての棋譜) scrolls the page back to the top, and the list builds its rows lazily
+        // (LazyVStack): the row exists only once the page is scrolled near it, so scroll down to it first.
+        for _ in 0..<30{if row.exists&&row.isHittable{break};app.swipeUp()}
+        XCTAssertTrue(row.waitForExistence(timeout:5)&&row.isHittable,"hayabusa_77 row reached in the list")
         XCTAssertTrue(row.label.hasPrefix("負け"));shot("24-analysis-list");row.tap()
         XCTAssertTrue(app.alerts.buttons["検討で開く"].waitForExistence(timeout:5))
         XCTAssertTrue(app.alerts.firstMatch.staticTexts.matching(NSPredicate(format:"label CONTAINS %@","戦型（指し手から判定）：先手 三間飛車・後手 居飛車（対抗形）")).firstMatch.exists,"details show the judged 戦型")
