@@ -184,6 +184,8 @@ public final class KifuTest {
   List<String> start=Collections.nCopies(21,KifuOpening.START+" -");eq(KifuOpening.of(start).black,KifuOpening.IBISHA,"no rook move: 居飛車");
   eq(KifuOpening.of(start.subList(0,20)),null,"19 moves");eq(KifuOpening.of(Collections.nCopies(21,"4k4/9/9/9/9/9/9/9/4K4 -")),null,"not the standard start");
   ArrayList<String> broken=new ArrayList<>(start);broken.set(5,"lnsgkgsnl/1r5b1/9 -");eq(KifuOpening.of(broken),null,"malformed board");
+  eq(new KifuOpening(0,2,-1).describe()+"/"+new KifuOpening(4,3,-1).describe(),"先手 居飛車・後手 四間飛車（対抗形）/先手 向かい飛車・後手 三間飛車（相振り飛車）","describe: 対抗形 and 相振り飛車");
+  eq(new KifuOpening(0,0,KifuOpening.KAKUGAWARI).describe()+"/"+new KifuOpening(0,0,KifuOpening.OTHER).describe(),"角換わり（相居飛車）/その他の相居飛車","describe: 相居飛車 kinds");
   eq(Arrays.toString(KifuOpening.grid("+R8/9/9/9/9/9/9/9/8p")).replace("null","."),"[+R"+", .".repeat(79)+", p]","promoted piece and file order");
 
   System.out.println("PASS record analysis: "+checks+" assertions; "+s.mine.size()+" own games, "+s.all.wins+" wins, "+s.all.losses+" losses");

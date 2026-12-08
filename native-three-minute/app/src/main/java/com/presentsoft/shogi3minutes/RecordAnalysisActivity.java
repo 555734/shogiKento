@@ -43,7 +43,7 @@ public final class RecordAnalysisActivity extends Activity implements AnalysisVi
   filterButton=button("絞り込み",v->filterDialog());bar.addView(filterButton,new LinearLayout.LayoutParams(0,dp(48),1.4f));
   root.addView(bar);
   TextView title=text("成績分析",26,0xffffe3ae);title.setTypeface(Fonts.bold);title.setPadding(dp(4),dp(14),0,dp(2));root.addView(title);
-  status=text("棋譜を読み込み中…",13,0xffefddd0);status.setPadding(dp(4),0,0,dp(8));root.addView(status);
+  status=text("棋譜を読み込み中…",15,0xffefddd0);status.setPadding(dp(4),0,0,dp(8));root.addView(status);
   chart=new AnalysisView(this,this);chart.showMessage("棋譜を読み込み中…");
   scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.addView(chart,new FrameLayout.LayoutParams(-1,-2));
   root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
@@ -79,7 +79,7 @@ public final class RecordAnalysisActivity extends Activity implements AnalysisVi
  // ------------------------------------------------------------------ AnalysisView.Listener
 
  @Override public void accounts(){accountDialog();}
- @Override public void group(String group){setFilter("event:"+group);}
+ @Override public void filter(String value){setFilter(value);}
  @Override public void game(KifuStats.Entry e,int side){
   KifuParser.Game g=e.game;StringBuilder m=new StringBuilder();
   if(!g.dateText.isEmpty())m.append("日時：").append(g.dateText).append('\n');
@@ -93,7 +93,8 @@ public final class RecordAnalysisActivity extends Activity implements AnalysisVi
   if(mine)m.append("自分の結果：").append(KifuStats.resultWord(new KifuStats.Mine(e,side).result));
   else if(side==2)m.append("先手・後手とも自分の名前のため集計していません");
   else m.append(accounts.isEmpty()?"自分の名前が未設定です":"自分の名前がないため集計していません");
-  if(!g.opening.isEmpty())m.append("\n戦型：").append(g.opening);
+  m.append("\n戦型（指し手から判定）：").append(e.opening==null?"判定なし（平手で20手以上の棋譜のみ）":e.opening.describe());
+  if(!g.opening.isEmpty())m.append("\n戦型（棋譜に記載）：").append(g.opening);
   show(new AlertDialog.Builder(this).setTitle("棋譜の詳細").setMessage(m.toString())
    .setPositiveButton("検討で開く",(d,k)->{setResult(RESULT_OK,new Intent().putExtra("record_id",e.id));finish();})
    .setNegativeButton("閉じる",null).create());
@@ -113,21 +114,21 @@ public final class RecordAnalysisActivity extends Activity implements AnalysisVi
  void accountDialog(){
   if(!loaded)return;
   LinearLayout box=new LinearLayout(this);box.setOrientation(LinearLayout.VERTICAL);box.setPadding(dp(20),dp(6),dp(20),dp(4));
-  TextView info=new TextView(this);info.setTextSize(13);
+  TextView info=new TextView(this);info.setTextSize(15);
   info.setText("棋譜の先手・後手欄に載っている自分のアカウント名を選んでください。複数サイトのアカウントを同時に選べます。段位・レーティングの表記、全角/半角、大文字/小文字は区別せずに照合します。");
   box.addView(info);
   List<Map.Entry<String,Integer>> candidates=KifuStats.candidateNames(entries);
   ArrayList<CheckBox> boxes=new ArrayList<>();ArrayList<String> names=new ArrayList<>();
-  if(!candidates.isEmpty()){TextView head=new TextView(this);head.setText("棋譜に載っている名前（多い順）");head.setTextSize(12);head.setPadding(0,dp(10),0,dp(2));box.addView(head);}
+  if(!candidates.isEmpty()){TextView head=new TextView(this);head.setText("棋譜に載っている名前（多い順）");head.setTextSize(14);head.setPadding(0,dp(10),0,dp(2));box.addView(head);}
   for(int i=0;i<candidates.size()&&i<60;i++){
-   Map.Entry<String,Integer> c=candidates.get(i);CheckBox cb=new CheckBox(this);cb.setText(c.getKey()+"（"+c.getValue()+"局）");cb.setTextSize(15);
+   Map.Entry<String,Integer> c=candidates.get(i);CheckBox cb=new CheckBox(this);cb.setText(c.getKey()+"（"+c.getValue()+"局）");cb.setTextSize(17);
    for(String a:accounts)if(KifuParser.sameAccount(c.getKey(),a)){cb.setChecked(true);break;}
    boxes.add(cb);names.add(c.getKey());box.addView(cb);
   }
   ArrayList<String> others=new ArrayList<>();
   for(String a:accounts){boolean listed=false;for(String n:names)if(KifuParser.sameAccount(n,a)){listed=true;break;}if(!listed)others.add(a);}
-  TextView manualHead=new TextView(this);manualHead.setText("一覧にない名前を直接入力");manualHead.setTextSize(12);manualHead.setPadding(0,dp(10),0,0);box.addView(manualHead);
-  EditText manual=new EditText(this);manual.setHint("ほかの名前（カンマ・改行区切り）");manual.setText(String.join(", ",others));manual.setTextSize(14);
+  TextView manualHead=new TextView(this);manualHead.setText("一覧にない名前を直接入力");manualHead.setTextSize(14);manualHead.setPadding(0,dp(10),0,0);box.addView(manualHead);
+  EditText manual=new EditText(this);manual.setHint("ほかの名前（カンマ・改行区切り）");manual.setText(String.join(", ",others));manual.setTextSize(16);
   manual.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);box.addView(manual);
   ScrollView frame=new ScrollView(this);frame.addView(box);
   accountBoxes=boxes;accountNames=names;accountManual=manual;
@@ -139,6 +140,9 @@ public final class RecordAnalysisActivity extends Activity implements AnalysisVi
     setAccounts(chosen);
    }).setNegativeButton("キャンセル",null).create());
  }
+ static void styleChoices(List<String> labels,List<String> values,String head,String prefix,String[] names,KifuStats.Tally[] t){
+  for(int k=0;k<names.length;k++)if(t[k].games()>0){labels.add(head+names[k]+"（"+t[k].games()+"局）");values.add(prefix+names[k]);}
+ }
  void filterDialog(){
   if(!loaded)return;
   LinkedHashMap<String,Integer> sites=new LinkedHashMap<>(),events=new LinkedHashMap<>();
@@ -147,6 +151,12 @@ public final class RecordAnalysisActivity extends Activity implements AnalysisVi
   labels.add("すべての棋譜");values.add("");
   for(Map.Entry<String,Integer> s:sites.entrySet()){labels.add("サイト："+s.getKey()+"（"+s.getValue()+"局）");values.add("site:"+s.getKey());}
   for(Map.Entry<String,Integer> s:events.entrySet()){labels.add("棋戦："+s.getKey()+"（"+s.getValue()+"局）");values.add("event:"+s.getKey());}
+  // 戦型 judged from the moves: only the user's games, so only when the names are set.
+  KifuStats base=KifuStats.compute(entries,accounts,"");
+  styleChoices(labels,values,"対局の形：","form:",KifuStats.FORMS,base.forms);
+  styleChoices(labels,values,"自分の戦法：","style:",KifuOpening.STYLES,base.myStyles);
+  styleChoices(labels,values,"相手の戦法：","versus:",KifuOpening.STYLES,base.opponentStyles);
+  styleChoices(labels,values,"相居飛車：","kind:",KifuOpening.KINDS,base.kinds);
   int checked=Math.max(0,values.indexOf(filter));
   show(new AlertDialog.Builder(this).setTitle("集計する棋譜").setSingleChoiceItems(labels.toArray(new String[0]),checked,(d,k)->{setFilter(values.get(k));d.dismiss();})
    .setNegativeButton("閉じる",null).create());

@@ -477,6 +477,7 @@ struct KifuOpening: Equatable {
     func style(_ side:Int)->Int {side==1 ? black:white}
     /// "先手 居飛車・後手 四間飛車（対抗形）", or the 相居飛車 kind.
     var describe:String {
+        if kind==KifuOpening.other{return KifuOpening.kinds[kind]}
         if kind>=0{return KifuOpening.kinds[kind]+"（相居飛車）"}
         return "先手 \(KifuOpening.styles[black])・後手 \(KifuOpening.styles[white])（\(black != KifuOpening.ibisha && white != KifuOpening.ibisha ? "相振り飛車":"対抗形")）"
     }

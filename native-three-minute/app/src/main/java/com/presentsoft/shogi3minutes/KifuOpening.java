@@ -32,8 +32,9 @@ final class KifuOpening {
  final int black,white,kind;
  KifuOpening(int black,int white,int kind){this.black=black;this.white=white;this.kind=kind;}
  int style(int side){return side==KifuParser.BLACK?black:white;}
- /** "居飛車 対 四間飛車" seen from sente, with the 相居飛車 kind when there is one. */
+ /** "先手 居飛車・後手 四間飛車（対抗形）", or the 相居飛車 kind ("角換わり（相居飛車）", "その他の相居飛車"). */
  String describe(){
+  if(kind==OTHER)return KINDS[kind];
   if(kind>=0)return KINDS[kind]+"（相居飛車）";
   return "先手 "+STYLES[black]+"・後手 "+STYLES[white]+"（"+(black!=IBISHA&&white!=IBISHA?"相振り飛車":"対抗形")+"）";
  }

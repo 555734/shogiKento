@@ -177,6 +177,8 @@ final class CoreTests:XCTestCase {
         let shiken=KifuStats(entries,accounts:["kento_s"],filter:"style:四間飛車");XCTAssertEqual("\(shiken.all.wins)-\(shiken.all.losses)","2-0");XCTAssertEqual(shiken.filteredOut,10)
         XCTAssertEqual(KifuStats(entries,accounts:["kento_s"],filter:"versus:三間飛車").all.losses,2);XCTAssertEqual(KifuStats(entries,accounts:["kento_s"],filter:"kind:矢倉").mine.count,1)
         XCTAssertEqual(KifuStats.filterLabel("style:四間飛車"),"自分が四間飛車")
+        XCTAssertEqual(KifuOpening(black:0,white:2,kind:-1).describe,"先手 居飛車・後手 四間飛車（対抗形）");XCTAssertEqual(KifuOpening(black:4,white:3,kind:-1).describe,"先手 向かい飛車・後手 三間飛車（相振り飛車）")
+        XCTAssertEqual(KifuOpening(black:0,white:0,kind:KifuOpening.kakugawari).describe,"角換わり（相居飛車）");XCTAssertEqual(KifuOpening(black:0,white:0,kind:KifuOpening.other).describe,"その他の相居飛車")
     }
     func testDurableIndependentArchive()throws {
         let dir=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString),store=try RecordStore(root:dir)

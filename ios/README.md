@@ -4,7 +4,7 @@
 
 ## 成績分析（1.20.0）
 
-「過去の棋譜」の上部の「成績分析（勝率・手数・先後）」から開きます。Android版と同じ規則で、コピーして取り込んだ棋譜を棋譜内の自分のアカウント名で集計します（`Sources/KifuAnalysis.swift`・`ArchiveAnalysis.swift`・`RecordAnalysisView.swift`）。画面の構成とグラフ（ドーナツ・ひとことで・直近20局・勝ち越し数・月別・先後・手数・終局・相手の強さ・時間帯と曜日・戦型・棋戦別）もAndroidと同じです。初回は名前の選択画面が開き、選んだ名前と絞り込みはUserDefaultsへ保存します。棋譜の詳細の「検討で開く」は、一覧で棋譜を選んだときと同じく検討モードで開きます（検討中の棋譜があれば置き換えを確認します）。説明と検証は [RECORD_ANALYSIS.md](../native-three-minute/RECORD_ANALYSIS.md)。
+「過去の棋譜」の上部の「成績分析（勝率・手数・先後）」から開きます。Android版と同じ規則で、コピーして取り込んだ棋譜を棋譜内の自分のアカウント名で集計します（`Sources/KifuAnalysis.swift`・`ArchiveAnalysis.swift`・`RecordAnalysisView.swift`）。画面の構成・文字の大きさとグラフ（ドーナツ・ひとことで・直近20局・勝ち越し数・月別・先後・手数・終局・相手の強さ・時間帯と曜日・指し手から判定した戦型・棋譜に記載の戦型・棋戦別）もAndroidと同じです。戦型は全局面から `KifuOpening`（Androidの `KifuOpening.java` と同じ規則）で判定し、行のタップや絞り込みメニューで戦型ごとに集計できます。初回は名前の選択画面が開き、選んだ名前と絞り込みはUserDefaultsへ保存します。棋譜の詳細の「検討で開く」は、一覧で棋譜を選んだときと同じく検討モードで開きます（検討中の棋譜があれば置き換えを確認します）。説明と検証は [RECORD_ANALYSIS.md](../native-three-minute/RECORD_ANALYSIS.md)。
 
 ## オンライン対戦（P2P・サーバー不要・Android版と対戦可）
 

@@ -53,7 +53,8 @@ final class FlowTests:XCTestCase {
     }
     /// 成績分析 on copied records: three Shogi Wars games pasted through the real pasteboard and the archive, the
     /// account picked from the names written in them, the numbers checked (2 wins 1 loss), the takeaways, the results
-    /// strip (a square opens its game), every chart card, and a record opened in the study mode.
+    /// strip (a square opens its game), every chart card, the 戦型 judged from the moves (a row narrows the page, the
+    /// filter menu resets it), the details with the judged 戦型, and a record opened in the study mode.
     func testRecordAnalysisFromCopiedRecords()throws {
         let bundle=Bundle(for:Self.self)
         let games=try String(contentsOf:XCTUnwrap(bundle.url(forResource:"analysis_games",withExtension:"txt")),encoding:.utf8).components(separatedBy:"=====\n").filter{!$0.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty}
@@ -84,10 +85,23 @@ final class FlowTests:XCTestCase {
         XCTAssertTrue(app.alerts.buttons["閉じる"].waitForExistence(timeout:5));app.alerts.buttons["閉じる"].tap()
         XCTAssertTrue(app.descendants(matching:.any)["analysis_balance"].exists&&app.descendants(matching:.any)["analysis_months"].exists&&app.descendants(matching:.any)["analysis_moves"].exists&&app.descendants(matching:.any)["analysis_strength"].exists&&app.descendants(matching:.any)["analysis_times"].exists&&app.descendants(matching:.any)["analysis_openings"].exists,"every chart card shown")
         app.swipeUp();shot("23-analysis-charts");app.swipeUp();shot("23a-analysis-sides-moves");app.swipeUp();shot("23b-analysis-context")
+        // 戦型 judged from the moves: kento_k played 四間飛車 twice (2-0) and 三間飛車 once (0-1), each against 居飛車.
+        XCTAssertTrue(app.descendants(matching:.any)["analysis_forms"].exists&&app.descendants(matching:.any)["analysis_my_styles"].exists&&app.descendants(matching:.any)["analysis_opponent_styles"].exists,"戦型 cards shown")
+        XCTAssertFalse(app.descendants(matching:.any)["analysis_kinds"].exists,"no 相居飛車 game: no kinds card")
+        let shiken=app.buttons.matching(NSPredicate(format:"identifier == %@ AND label BEGINSWITH %@","analysis_style","自分の戦法 四間飛車 2局")).firstMatch
+        XCTAssertTrue(shiken.waitForExistence(timeout:5));for _ in 0..<12{if shiken.isHittable{break};app.swipeUp()}
+        XCTAssertTrue(shiken.label.contains("勝率100.0%、2勝0敗"),shiken.label);shot("23c-analysis-strategies");shiken.tap()
+        expectation(for:NSPredicate(format:"label == %@","100.0%"),evaluatedWith:app.staticTexts["analysis_rate"]);waitForExpectations(timeout:10)
+        XCTAssertEqual(app.buttons["analysis_filter"].label,"絞り込み中");shot("23d-analysis-style-filter")
+        tap("analysis_filter",app);XCTAssertTrue(app.buttons["自分の戦法：三間飛車（1局）"].waitForExistence(timeout:5),"戦型 in the filter menu")
+        app.buttons["すべての棋譜"].tap()
+        expectation(for:NSPredicate(format:"label == %@","66.7%"),evaluatedWith:app.staticTexts["analysis_rate"]);waitForExpectations(timeout:10)
         let row=app.buttons.matching(NSPredicate(format:"identifier == %@ AND label CONTAINS %@","analysis_row","hayabusa_77")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout:5));for _ in 0..<20{if row.isHittable{break};app.swipeUp()}
         XCTAssertTrue(row.label.hasPrefix("負け"));shot("24-analysis-list");row.tap()
-        XCTAssertTrue(app.alerts.buttons["検討で開く"].waitForExistence(timeout:5));shot("25-analysis-detail");app.alerts.buttons["検討で開く"].tap()
+        XCTAssertTrue(app.alerts.buttons["検討で開く"].waitForExistence(timeout:5))
+        XCTAssertTrue(app.alerts.firstMatch.staticTexts.matching(NSPredicate(format:"label CONTAINS %@","戦型（指し手から判定）：先手 三間飛車・後手 居飛車（対抗形）")).firstMatch.exists,"details show the judged 戦型")
+        shot("25-analysis-detail");app.alerts.buttons["検討で開く"].tap()
         if app.alerts.buttons["開く"].waitForExistence(timeout:5){app.alerts.buttons["開く"].tap()}
         let ply=NSPredicate(format:"label == %@","86手目");expectation(for:ply,evaluatedWith:app.staticTexts["study_ply"]);waitForExpectations(timeout:15)
         // The names are kept: the page opens on the results next time.
