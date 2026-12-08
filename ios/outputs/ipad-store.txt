@@ -1,0 +1,127 @@
+Command line invocation:
+    /Applications/Xcode_26.3.app/Contents/Developer/usr/bin/xcodebuild -project BeniShogi.xcodeproj -scheme BeniShogi -configuration Debug -destination "platform=iOS Simulator,id=CEF0587E-C94D-4E4A-BA2F-1B283299747D" -derivedDataPath build/DerivedData -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- -resultBundlePath outputs/iPadStore.xcresult "-only-testing:BeniShogiUITests/FlowTests/testStoreScreenshots" test-without-building
+
+Build settings from command line:
+    CODE_SIGN_IDENTITY = -
+    CODE_SIGNING_ALLOWED = YES
+
+Resolve Package Graph
+
+
+Resolved source packages:
+  GoogleUserMessagingPlatform: https://github.com/googleads/swift-package-manager-google-user-messaging-platform.git @ 3.1.0
+  GoogleMobileAds: https://github.com/googleads/swift-package-manager-google-mobile-ads.git @ 12.14.0
+
+Writing result bundle at path:
+	/Users/runner/work/shogiKento/shogiKento/ios/outputs/iPadStore.xcresult
+
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:CEF0587E-C94D-4E4A-BA2F-1B283299747D, OS:18.5, name:iPad Pro 13-inch (M4) }
+{ platform:iOS Simulator, arch:x86_64, id:CEF0587E-C94D-4E4A-BA2F-1B283299747D, OS:18.5, name:iPad Pro 13-inch (M4) }
+2026-12-08 12:46:59.578243+0000 BeniShogiUITests-Runner[83761:213853] [Default] Running tests...
+2026-12-08 12:46:59.703801+0000 BeniShogiUITests-Runner[83761:215230] [General] Failed to send CA Event for app launch measurements for ca_event_type: 0 event_name: com.apple.app_launch_measurement.FirstFramePresentationMetric
+2026-12-08 12:46:59.746662+0000 BeniShogiUITests-Runner[83761:215234] [General] Failed to send CA Event for app launch measurements for ca_event_type: 1 event_name: com.apple.app_launch_measurement.ExtendedLaunchMetrics
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2026-12-08 12:47:33.630.
+Test Suite 'BeniShogiUITests.xctest' started at 2026-12-08 12:47:33.633.
+Test Suite 'FlowTests' started at 2026-12-08 12:47:33.633.
+Test Case '-[BeniShogiUITests.FlowTests testStoreScreenshots]' started.
+    t =     0.00s Start Test at 2026-12-08 12:47:33.635
+    t =     1.49s Set Up
+    t =     1.51s Open com.presentsoft.shogi3minutes
+    t =     1.51s     Launch com.presentsoft.shogi3minutes
+    t =    24.28s         Setting up automation session
+    t =    29.88s         Wait for com.presentsoft.shogi3minutes to idle
+    t =    55.88s Waiting 15.0s for "mode_study" Button to exist
+    t =    56.90s     Checking `Expect predicate `existsNoRetry == 1` for object "mode_study" Button`
+    t =    56.91s         Checking existence of `"mode_study" Button`
+    t =    58.15s Find the Target Application 'com.presentsoft.shogi3minutes'
+    t =    59.14s Added attachment named 'store-01-home'
+    t =    59.15s Waiting 15.0s for "mode_study" Button to exist
+    t =    60.18s     Checking `Expect predicate `existsNoRetry == 1` for object "mode_study" Button`
+    t =    60.18s         Checking existence of `"mode_study" Button`
+    t =    60.76s Tap "mode_study" Button
+    t =    60.76s     Wait for com.presentsoft.shogi3minutes to idle
+    t =    60.76s     Find the "mode_study" Button
+    t =    61.22s     Check for interrupting elements affecting "mode_study" Button
+    t =    61.64s     Synthesize event
+    t =    62.40s     Wait for com.presentsoft.shogi3minutes to idle
+    t =    65.13s Waiting 15.0s for "cell_6_4" Button to exist
+    t =    66.18s     Checking `Expect predicate `existsNoRetry == 1` for object "cell_6_4" Button`
+    t =    66.18s         Checking existence of `"cell_6_4" Button`
+    t =    68.08s Tap "cell_6_4" Button
+    t =    68.09s     Wait for com.presentsoft.shogi3minutes to idle
+    t =    68.11s     Find the "cell_6_4" Button
+    t =    69.02s     Check for interrupting elements affecting "cell_6_4" Button
+    t =    69.99s     Synthesize event
+    t =    71.02s     Wait for com.presentsoft.shogi3minutes to idle
+    t =    71.09s Find the Target Application 'com.presentsoft.shogi3minutes'
+    t =    72.42s Added attachment named 'store-02-legal-moves'
+    t =    72.42s Waiting 15.0s for "cell_5_4" Button to exist
+    t =    73.47s     Checking `Expect predicate `existsNoRetry == 1` for object "cell_5_4" Button`
+    t =    73.54s         Checking existence of `"cell_5_4" Button`
+    t =    75.82s Tap "cell_5_4" Button
+    t =    75.82s     Wait for com.presentsoft.shogi3minutes to idle
+    t =    75.86s     Find the "cell_5_4" Button
+    t =    76.69s     Check for interrupting elements affecting "cell_5_4" Button
+    t =    77.17s     Synthesize event
+    t =    77.81s     Wait for com.presentsoft.shogi3minutes to idle
+    t =    77.87s Waiting 10.0s for "analysis_status" StaticText to exist
+    t =    78.88s     Checking `Expect predicate `existsNoRetry == 1` for object "analysis_status" StaticText`
+    t =    78.88s         Checking existence of `"analysis_status" StaticText`
+    t =    79.32s Find the "candidate_0" Any
+    t =    80.52s Waiting 25.0s for "candidate_0" StaticText to exist
+    t =    81.59s     Checking `Expect predicate `existsNoRetry == 1` for object "candidate_0" StaticText`
+    t =    81.59s         Checking existence of `"candidate_0" StaticText`
+    t =    82.40s Find the Target Application 'com.presentsoft.shogi3minutes'
+    t =    83.90s Added attachment named 'store-03-analysis'
+    t =    83.90s Waiting 15.0s for "home" Button to exist
+    t =    84.92s     Checking `Expect predicate `existsNoRetry == 1` for object "home" Button`
+    t =    84.92s         Checking existence of `"home" Button`
+    t =    89.67s Tap "home" Button
+    t =    89.67s     Wait for com.presentsoft.shogi3minutes to idle
+    t =    89.68s     Find the "home" Button
+    t =    90.20s     Check for interrupting elements affecting "home" Button
+    t =    90.58s     Synthesize event
+    t =    91.50s     Wait for com.presentsoft.shogi3minutes to idle
+    t =    91.50s Waiting 15.0s for "mode_match" Button to exist
+    t =    92.51s     Checking `Expect predicate `existsNoRetry == 1` for object "mode_match" Button`
+    t =    92.52s         Checking existence of `"mode_match" Button`
+    t =    92.62s Tap "mode_match" Button
+    t =    92.62s     Wait for com.presentsoft.shogi3minutes to idle
+    t =    92.68s     Find the "mode_match" Button
+    t =    92.88s     Check for interrupting elements affecting "mode_match" Button
+    t =    93.19s     Synthesize event
+    t =    93.70s     Wait for com.presentsoft.shogi3minutes to idle
+    t =    94.23s Find the Target Application 'com.presentsoft.shogi3minutes'
+    t =    95.08s Added attachment named 'store-04-match'
+    t =    95.09s Find the "match_settings" Button
+    t =    96.14s Waiting 15.0s for "match_settings" Button to exist
+    t =    97.18s     Checking `Expect predicate `existsNoRetry == 1` for object "match_settings" Button`
+    t =    97.18s         Checking existence of `"match_settings" Button`
+    t =    97.87s Tap "match_settings" Button
+    t =    97.87s     Wait for com.presentsoft.shogi3minutes to idle
+    t =    97.95s     Find the "match_settings" Button
+    t =    98.38s     Check for interrupting elements affecting "match_settings" Button
+    t =    98.63s     Synthesize event
+    t =    99.03s     Wait for com.presentsoft.shogi3minutes to idle
+    t =    99.79s Find the Target Application 'com.presentsoft.shogi3minutes'
+    t =   101.33s Added attachment named 'store-05-match-settings'
+    t =   101.34s Tear Down
+Test Case '-[BeniShogiUITests.FlowTests testStoreScreenshots]' passed (103.164 seconds).
+Test Suite 'FlowTests' passed at 2026-12-08 12:49:16.800.
+	 Executed 1 test, with 0 failures (0 unexpected) in 103.164 (103.167) seconds
+Test Suite 'BeniShogiUITests.xctest' passed at 2026-12-08 12:49:16.801.
+	 Executed 1 test, with 0 failures (0 unexpected) in 103.164 (103.169) seconds
+Test Suite 'Selected tests' passed at 2026-12-08 12:49:16.802.
+	 Executed 1 test, with 0 failures (0 unexpected) in 103.164 (103.172) seconds
+2026-12-08 12:49:24.040 xcodebuild[69683:180998] [MT] IDETestOperationsObserverDebug: 431.445 elapsed -- Testing started completed.
+2026-12-08 12:49:24.040 xcodebuild[69683:180998] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-08 12:49:24.040 xcodebuild[69683:180998] [MT] IDETestOperationsObserverDebug: 431.445 sec, +431.445 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/shogiKento/shogiKento/ios/outputs/iPadStore.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
