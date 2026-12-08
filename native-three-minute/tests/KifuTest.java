@@ -28,6 +28,9 @@ public final class KifuTest {
   for(String part:Files.readString(fixtures.resolve("analysis_games.txt"),StandardCharsets.UTF_8).split("=====\n"))if(!part.trim().isEmpty())out.add(part);
   return out;
  }
+ static String tallies(KifuStats.Tally[] t){StringBuilder b=new StringBuilder("[");for(int i=0;i<t.length;i++){if(i>0)b.append(", ");b.append(tally(t[i]));}return b.append("]").toString();}
+ static String tallies(Map<String,KifuStats.Tally> t){StringBuilder b=new StringBuilder("{");for(Map.Entry<String,KifuStats.Tally> e:t.entrySet()){if(b.length()>1)b.append(", ");b.append(e.getKey()).append("=").append(tally(e.getValue()));}return b.append("}").toString();}
+ static String tally(KifuStats.Tally t){return t.wins+"-"+t.losses+"-"+t.draws+"-"+t.other;}
  static int outcomeOf(String w){switch(w){case "B":return KifuParser.BLACK_WIN;case "W":return KifuParser.WHITE_WIN;case "D":return KifuParser.DRAW;case "A":return KifuParser.ABORTED;default:return KifuParser.UNKNOWN;}}
 
  public static void main(String[] args)throws Exception{
@@ -79,8 +82,42 @@ public final class KifuTest {
   eq(s.groups.keySet().iterator().next(),"将棋ウォーズ(10分切れ負け)","largest group first");eq(s.groups.get("Shogi Quest").games(),4,"Quest group");
   eq(s.mine.get(0).game.dateText,"2026/11/28 20:08","newest own game first");eq(s.listed.size(),27,"list holds every record");
 
+  // 4b. Form, streaks, 貯金, months, time of day, weekday, opponent strength, openings and the takeaways
+  // (expected values worked out from the fixture headers and TRUTH, not from KifuStats).
+  StringBuilder form=new StringBuilder();for(KifuStats.Mine m:s.recent)form.append(m.result==KifuStats.WIN?'W':m.result==KifuStats.LOSS?'L':m.result==KifuStats.DRAW?'D':'O');
+  eq(form.toString(),"LLWWDWWWLLLLWLWWWOLL","last 20 own games, oldest first");
+  eq(Arrays.toString(s.balance),"[-1, -2, -3, -4, -5, -6, -5, -4, -3, -2, -1, -2, -3, -4, -5, -4, -5, -4, -3, -2, -3, -4]","running wins minus losses");
+  eq(s.streak,-2,"two losses in a row now");eq(s.longestWins,3,"longest winning run (a draw ends a run)");eq(s.longestLosses,6,"longest losing run");
+  eq(s.last.wins+"-"+s.last.losses,"4-6","last 10 decided games");
+  eq(tallies(s.months),"{2026/08=0-3-0-0, 2026/09=3-3-1-0, 2026/10=3-4-0-0, 2026/11=3-3-0-1}","per month");eq(s.undated,0,"every own game is dated");
+  eq(tallies(s.timeBands),"[1-4-0-0, 2-0-0-0, 3-9-1-1, 3-0-0-0]","朝 昼 夜 深夜");eq(s.untimed,0,"every own game has a time");
+  eq(tallies(s.weekdays),"[1-2-0-0, 1-3-0-0, 1-3-1-0, 2-1-0-0, 0-0-0-1, 1-3-0-0, 3-1-0-0]","Monday … Sunday");
+  eq(tallies(s.strength),"[0-1-0-0, 4-6-0-0, 2-1-0-0]","格上 同格 格下 (Wars ranks, Quest ratings)");eq(s.compared,14,"games with comparable decorations");
+  eq(tallies(s.openings),"{四間飛車=3-3-0-0, 居飛車=0-2-0-0, 三間飛車=1-0-0-0, 向かい飛車=0-1-0-0}","openings, most played first");
+  eq(String.join("\n",s.insights()),String.join("\n",
+   "直近10局は4勝6敗（40.0%）で、通算の勝率（40.9%）とほぼ同じです。",
+   "いま2連敗中です（最長連勝3・最長連敗6）。",
+   "先手の勝率（50.0%）が後手（30.0%）より20.0ポイント高いです。",
+   "負けた将棋は81〜100手が最も多く、5局です。",
+   "負け方は投了が10局（77%）、時間切れが3局（23%）です。",
+   "相手の段級・レートとの比較では、格上に0勝1敗、同格に4勝6敗、格下に2勝1敗です。",
+   "勝率が最も高い時間帯は深夜（23〜5時）の100.0%です。",
+   "棋譜に記載の戦型では四間飛車が最も多く6局、勝率50.0%です。"),"takeaways");
+  eq(KifuStats.compute(entries,Collections.singletonList("kento_l"),"").insights().size(),0,"two games: nothing to say yet");
+  // Decorations: kanji and digit ranks, 級, R ratings; a rank and a rating never compare.
+  eq(Arrays.toString(KifuStats.strength("kento 初段")),"[2, 1]","初段");eq(Arrays.toString(KifuStats.strength("a 十二段")),"[2, 12]","十二");eq(Arrays.toString(KifuStats.strength("a 二十段")),"[2, 20]","二十");
+  eq(Arrays.toString(KifuStats.strength("a 1級")),"[2, 0]","1級 just below 初段");eq(Arrays.toString(KifuStats.strength("a ３級")),"[2, -2]","full-width 3級");
+  eq(Arrays.toString(KifuStats.strength("kento_81 R1650")),"[1, 1650]","R rating");eq(Arrays.toString(KifuStats.strength("ｋｅｎｔｏ＿ｑ（１７０２）")),"[1, 1702]","full-width rating");
+  eq(KifuStats.strength("kento_k"),null,"no decoration");eq(KifuStats.strength("Kento24"),null,"digits in a name are not a rating");
+  eq(KifuStats.compare(new int[]{2,3},new int[]{1,1700}),-1,"rank vs rating");eq(KifuStats.compare(new int[]{1,1700},new int[]{1,1799}),KifuStats.EQUAL,"99 points is 同格");eq(KifuStats.compare(new int[]{1,1700},new int[]{1,1600}),KifuStats.WEAKER,"100 points lower");
+  eq(KifuStats.compare(new int[]{2,0},new int[]{2,1}),KifuStats.STRONGER,"初段 over 1級");
+  eq(KifuStats.weekday(2026,9,2),2,"2026/09/02 is a Wednesday");eq(KifuStats.weekday(2000,2,29),1,"leap day 2000 is a Tuesday");eq(KifuStats.weekday(2026,12,6),6,"Sunday");
+  eq(KifuStats.timeBand(4)+","+KifuStats.timeBand(5)+","+KifuStats.timeBand(11)+","+KifuStats.timeBand(17)+","+KifuStats.timeBand(23),"3,0,1,2,3","band edges");
+  eq(KifuStats.percent(0.40909),"40.9%","rounding");eq(KifuStats.percent(0.12345),"12.3%","half up below");eq(KifuStats.percent(0.00125),"0.1%","half up");
+
   // 5. Filters by site and by event.
   KifuStats wars=KifuStats.compute(entries,ACCOUNTS,"site:将棋ウォーズ");eq(wars.mine.size(),10,"Wars games");eq(wars.all.wins+"-"+wars.all.losses,"4-6","Wars record");eq(wars.filteredOut,17,"others filtered");
+  eq(wars.insights().get(0),"直近10局は4勝6敗（40.0%）で、通算の勝率（40.0%）とほぼ同じです。","takeaways follow the filter");
   KifuStats club=KifuStats.compute(entries,ACCOUNTS,"event:将棋倶楽部24 レーティング対局室");eq(club.all.wins+"-"+club.all.losses+"-"+club.all.draws+"-"+club.all.other,"1-2-1-1","Club 24 record");
   eq(KifuStats.compute(entries,ACCOUNTS,"site:サイト不明").listed.size(),2,"records without a known service");
 

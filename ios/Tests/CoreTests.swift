@@ -128,6 +128,18 @@ final class CoreTests:XCTestCase {
         XCTAssertEqual(s.lossReasons.map{"\($0.0)=\($0.1)"},["投了=10","時間切れ=3"]);XCTAssertEqual(s.winReasons.map{"\($0.0)=\($0.1)"},["投了=7","時間切れ=1","詰み=1"])
         XCTAssertEqual(s.rollingRates.count,22);XCTAssertEqual(s.firstDate,"2026/08/18 21:03");XCTAssertEqual(s.lastDate,"2026/11/28 20:08")
         XCTAssertEqual(s.groups.first?.0,"将棋ウォーズ(10分切れ負け)")
+        // Form, streaks, 貯金, months, time of day, weekday, opponent strength, openings and the takeaways (same values as KifuTest).
+        func t(_ x:KifuStats.Tally)->String {"\(x.wins)-\(x.losses)-\(x.draws)-\(x.other)"}
+        XCTAssertEqual(s.recent.map{$0.result == .win ? "W":$0.result == .loss ? "L":$0.result == .draw ? "D":"O"}.joined(),"LLWWDWWWLLLLWLWWWOLL")
+        XCTAssertEqual(s.balance,[-1,-2,-3,-4,-5,-6,-5,-4,-3,-2,-1,-2,-3,-4,-5,-4,-5,-4,-3,-2,-3,-4])
+        XCTAssertEqual("\(s.streak) \(s.longestWins) \(s.longestLosses) \(s.last.wins)-\(s.last.losses)","-2 3 6 4-6")
+        XCTAssertEqual(s.months.map{"\($0.0)=\(t($0.1))"},["2026/08=0-3-0-0","2026/09=3-3-1-0","2026/10=3-4-0-0","2026/11=3-3-0-1"])
+        XCTAssertEqual(s.timeBands.map(t),["1-4-0-0","2-0-0-0","3-9-1-1","3-0-0-0"]);XCTAssertEqual(s.weekdays.map(t),["1-2-0-0","1-3-0-0","1-3-1-0","2-1-0-0","0-0-0-1","1-3-0-0","3-1-0-0"])
+        XCTAssertEqual(s.strength.map(t),["0-1-0-0","4-6-0-0","2-1-0-0"]);XCTAssertEqual(s.compared,14)
+        XCTAssertEqual(s.openings.map{"\($0.0)=\(t($0.1))"},["四間飛車=3-3-0-0","居飛車=0-2-0-0","三間飛車=1-0-0-0","向かい飛車=0-1-0-0"])
+        XCTAssertEqual(s.insights(),["直近10局は4勝6敗（40.0%）で、通算の勝率（40.9%）とほぼ同じです。","いま2連敗中です（最長連勝3・最長連敗6）。","先手の勝率（50.0%）が後手（30.0%）より20.0ポイント高いです。","負けた将棋は81〜100手が最も多く、5局です。","負け方は投了が10局（77%）、時間切れが3局（23%）です。","相手の段級・レートとの比較では、格上に0勝1敗、同格に4勝6敗、格下に2勝1敗です。","勝率が最も高い時間帯は深夜（23〜5時）の100.0%です。","棋譜に記載の戦型では四間飛車が最も多く6局、勝率50.0%です。"])
+        XCTAssertEqual(KifuStats.strength("a 十二段")?.value,12);XCTAssertEqual(KifuStats.strength("a ３級")?.value,-2);XCTAssertEqual(KifuStats.strength("kento_81 R1650")?.value,1650);XCTAssertNil(KifuStats.strength("Kento24"))
+        XCTAssertEqual(KifuStats.weekday(2000,2,29),1);XCTAssertEqual(KifuStats.percent(0.00125),"0.1%")
         let wars=KifuStats(entries,accounts:accounts,filter:"site:将棋ウォーズ");XCTAssertEqual("\(wars.all.wins)-\(wars.all.losses)","4-6")
         XCTAssertEqual(KifuStats.candidateNames(entries).first?.0,"kento_k")
         // The mate without a written result (game 20) is a win through the importer's own result.

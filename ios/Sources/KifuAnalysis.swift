@@ -175,6 +175,16 @@ struct KifuStats {
     static let rolling=20
     static let buckets=["〜40","41-60","61-80","81-100","101-120","121-140","141-160","161〜"]
     static func bucket(_ moves:Int)->Int {moves<=40 ? 0:moves>160 ? 7:(moves-41)/20+1}
+    /// The same move ranges in words, for the takeaway sentences.
+    static let bucketWords=["40手以下","41〜60手","61〜80手","81〜100手","101〜120手","121〜140手","141〜160手","161手以上"]
+    /// Results strip length, the "recent" window of the takeaways, and the months shown.
+    static let recentCount=20,lastCount=10,monthCount=12
+    static let bandNames=["朝","昼","夜","深夜"],bandHours=["5〜11時","11〜17時","17〜23時","23〜5時"]
+    static let weekdayNames=["月","火","水","木","金","土","日"]
+    /// Opponent stronger (0), equal (1), weaker (2).
+    static let strengthNames=["格上","同格","格下"]
+    /// A rating difference below this many points counts as 同格.
+    static let ratingEqual=100
 
     /// One copied record of the archive with its metadata.
     struct Entry {
@@ -226,6 +236,22 @@ struct KifuStats {
     var groups=[(String,Tally)]()
     var rollingRates=[Double](),cumulative=[Double]()
     var firstDate="",lastDate=""
+    /// Same games: running wins minus losses (勝ち越し・貯金).
+    var balance=[Int]()
+    /// The user's last recentCount games, oldest first (every result).
+    var recent=[Mine]()
+    /// Signed current streak (+wins, -losses; a draw ends it, games without a result are skipped) and the longest ones.
+    var streak=0,longestWins=0,longestLosses=0
+    /// The last lastCount decided games.
+    var last=Tally()
+    /// Played month (yyyy/MM, oldest first, at most monthCount) and the games without a played date.
+    var months=[(String,Tally)](),undated=0
+    /// By time of day (records with a time) and weekday (records with a date, Monday first).
+    var timeBands=Array(repeating:Tally(),count:4),weekdays=Array(repeating:Tally(),count:7),untimed=0
+    /// Against stronger / equal / weaker opponents, when both player fields carry comparable ranks or ratings.
+    var strength=Array(repeating:Tally(),count:3),compared=0
+    /// By the opening (戦型) written in the record, most played first.
+    var openings=[(String,Tally)]()
 
     /// Which side is the user: 1, -1, 0 for none, 2 when both fields match.
     static func side(_ g:KifuGame,_ accounts:[String])->Int {
@@ -276,7 +302,101 @@ struct KifuStats {
             rollingRates.append(Double(w)/Double(i-from+1))
         }
         if let first=chronological.first,let last=chronological.last{firstDate=first.entry.game.dateText;lastDate=last.entry.game.dateText}
+        var running=0
+        for m in chronological{running += m.result == .win ? 1:-1;balance.append(running)}
+        for m in chronological.suffix(KifuStats.lastCount){last.add(m.result)}
+        let oldest=Array(mine.reversed())
+        recent=Array(oldest.suffix(KifuStats.recentCount))
+        var run=0
+        for m in oldest {
+            switch m.result{case .win:run=run>0 ? run+1:1;case .loss:run=run<0 ? run-1:-1;case .draw:run=0;case .other:continue}
+            longestWins=Swift.max(longestWins,run);longestLosses=Swift.max(longestLosses,-run)
+        }
+        streak=run
+        var byMonth=[String:Tally](),byOpening=[String:Tally]()
+        for m in oldest {
+            let g=m.entry.game
+            if g.dateKey==0{undated+=1;untimed+=1}
+            else{
+                let d=g.dateKey,year=Int(d/10_000_000_000),month=Int(d/100_000_000%100),day=Int(d/1_000_000%100),hour=Int(d/10_000%100)
+                byMonth[String(format:"%04d/%02d",year,month),default:Tally()].add(m.result)
+                weekdays[KifuStats.weekday(year,month,day)].add(m.result)
+                if KifuStats.hasTime(g){timeBands[KifuStats.timeBand(hour)].add(m.result)}else{untimed+=1}
+            }
+            if let k=KifuStats.compare(KifuStats.strength(g.player(m.side)),KifuStats.strength(g.player(-m.side))){strength[k].add(m.result);compared+=1}
+            if !g.opening.isEmpty{byOpening[g.opening,default:Tally()].add(m.result)}
+        }
+        months=byMonth.sorted{$0.key<$1.key}.suffix(KifuStats.monthCount).map{($0.key,$0.value)}
+        openings=byOpening.sorted{a,b in a.value.games != b.value.games ? a.value.games>b.value.games:a.key<b.key}.map{($0.key,$0.value)}
     }
+    /// Monday 0 … Sunday 6 (Sakamoto's method on the proleptic Gregorian calendar).
+    static func weekday(_ year:Int,_ m:Int,_ d:Int)->Int {
+        let t=[0,3,2,5,0,3,5,1,4,6,2,4];let y=m<3 ? year-1:year
+        let sunday=((y+y/4-y/100+y/400+t[m-1]+d)%7+7)%7;return (sunday+6)%7
+    }
+    /// 朝 5–10時台, 昼 11–16時台, 夜 17–22時台, 深夜 23–4時台.
+    static func timeBand(_ hour:Int)->Int {hour>=5 && hour<11 ? 0:hour>=11 && hour<17 ? 1:hour>=17 && hour<23 ? 2:3}
+    static func hasTime(_ g:KifuGame)->Bool {g.dateText.count>10}
+    private static let ratingTail=try! NSRegularExpression(pattern:#"(?:[(\[【]\s*r?\s*([0-9]{3,4})(?:\.[0-9]+)?\s*[)\]】]|\s+r?([0-9]{3,4})(?:\.[0-9]+)?)$"#,options:[.caseInsensitive])
+    private static let rankWord=try! NSRegularExpression(pattern:#"\s+(初|[一二三四五六七八九十]{1,3}|[0-9]{1,2})(段|級)$"#)
+    /// (1, rating) or (2, rank) from a player field's decoration (n段 → n, n級 → 1-n), or nil.
+    static func strength(_ raw:String)->(kind:Int,value:Int)? {
+        let s=KifuMeta.trim(raw.precomposedStringWithCompatibilityMapping)
+        if let m=KifuMeta.groups(ratingTail,s),let n=Int(m[1].isEmpty ? m[2]:m[1]){return (1,n)}
+        guard let m=KifuMeta.groups(rankWord,s),let n=number(m[1]),n>0 else{return nil}
+        return (2,m[2]=="段" ? n:1-n)
+    }
+    private static func number(_ s:String)->Int? {
+        if s=="初"{return 1};if let n=Int(s){return n}
+        let digits=Array("一二三四五六七八九"),c=Array(s)
+        func value(_ ch:Character)->Int {(digits.firstIndex(of:ch) ?? -1)+1}
+        guard let ten=c.firstIndex(of:"十") else{return c.count==1 ? value(c[0]):nil}
+        return (ten==0 ? 1:value(c[0]))*10+(ten==c.count-1 ? 0:value(c[ten+1]))
+    }
+    /// 0 stronger, 1 equal, 2 weaker opponent, or nil when the two decorations cannot be compared.
+    static func compare(_ me:(kind:Int,value:Int)?,_ opponent:(kind:Int,value:Int)?)->Int? {
+        guard let me,let opponent,me.kind==opponent.kind else{return nil}
+        let d=opponent.value-me.value
+        if me.kind==1{return d>=ratingEqual ? 0:d <= -ratingEqual ? 2:1}
+        return d>0 ? 0:d<0 ? 2:1
+    }
+
+    /// Plain-language takeaways, each only when there are enough games to say it. Android writes the same sentences.
+    func insights()->[String] {
+        var out=[String]();let p=KifuStats.percent
+        if all.decided>=KifuStats.lastCount,let lr=last.rate,let ar=all.rate {
+            let d=KifuStats.points(lr-ar),head="直近\(KifuStats.lastCount)局は\(last.wins)勝\(last.losses)敗（\(p(lr))）で、通算の勝率（\(p(ar))）"
+            out.append(abs(d)<5 ? head+"とほぼ同じです。":head+"より\(KifuStats.one(abs(d)))ポイント\(d>0 ? "高い":"低い")です。")
+        }
+        if all.decided>=5 {
+            let longest="最長連勝\(longestWins)・最長連敗\(longestLosses)"
+            out.append(streak>=2 ? "いま\(streak)連勝中です（\(longest)）。":streak <= -2 ? "いま\(-streak)連敗中です（\(longest)）。":"最長連勝は\(longestWins)、最長連敗は\(longestLosses)です。")
+        }
+        if sente.decided>=3,gote.decided>=3,let rs=sente.rate,let rg=gote.rate {
+            let d=KifuStats.points(rs-rg),ps=p(rs),pg=p(rg)
+            out.append(abs(d)<5 ? "先手（\(ps)）と後手（\(pg)）の勝率はほぼ同じです。":d>0 ? "先手の勝率（\(ps)）が後手（\(pg)）より\(KifuStats.one(d))ポイント高いです。":"後手の勝率（\(pg)）が先手（\(ps)）より\(KifuStats.one(-d))ポイント高いです。")
+        }
+        if all.losses>=3 {
+            var most=0;for i in 1..<lossBuckets.count where lossBuckets[i]>lossBuckets[most]{most=i}
+            out.append("負けた将棋は\(KifuStats.bucketWords[most])が最も多く、\(lossBuckets[most])局です。")
+            out.append("負け方は"+lossReasons.prefix(2).map{"\($0.0)が\($0.1)局（\(KifuStats.share($0.1,all.losses))%）"}.joined(separator:"、")+"です。")
+        }
+        if compared>=3 {
+            out.append("相手の段級・レートとの比較では"+(0..<3).filter{strength[$0].games>0}.map{"、\(KifuStats.strengthNames[$0])に\(strength[$0].wins)勝\(strength[$0].losses)敗"}.joined()+"です。")
+        }
+        var best = -1,bands=0
+        for k in 0..<4 {
+            guard timeBands[k].decided>=3,let r=timeBands[k].rate else{continue}
+            bands+=1;if best<0 || r>(timeBands[best].rate ?? 0){best=k}
+        }
+        if bands>=2{out.append("勝率が最も高い時間帯は\(KifuStats.bandNames[best])（\(KifuStats.bandHours[best])）の\(p(timeBands[best].rate))です。")}
+        if let top=openings.first,top.1.games>=2,let r=top.1.rate{out.append("棋譜に記載の戦型では\(top.0)が最も多く\(top.1.games)局、勝率\(p(r))です。")}
+        return out
+    }
+    /// Percentage points rounded half up to one decimal (the same arithmetic on Android).
+    static func points(_ rateDifference:Double)->Double {(rateDifference*1000+0.5).rounded(.down)/10}
+    static func share(_ n:Int,_ total:Int)->Int {Int((100*Double(n)/Double(total)+0.5).rounded(.down))}
+    static func one(_ x:Double)->String {String(format:"%.1f",x)}
     static func sortedCounts(_ counts:[String:Int])->[(String,Int)] {counts.sorted{a,b in a.value != b.value ? a.value>b.value:a.key<b.key}.map{($0.key,$0.value)}}
 
     /// Player names in the records by frequency (rank and rating decorations removed), to suggest the user's accounts.
@@ -295,6 +415,11 @@ struct KifuStats {
         let lower=norm.lowercased()
         return lower.count==norm.count && lower.hasPrefix(base) ? String(norm.prefix(base.count)):base
     }
-    static func percent(_ rate:Double?)->String {rate.map{String(format:"%.1f%%",$0*100)} ?? "―"}
+    /// Whole percent for chart labels ("57%"), rounded half up like percent().
+    static func whole(_ rate:Double?)->String {rate.map{"\(Int(($0*100+0.5).rounded(.down)))%"} ?? "―"}
+    /// A wins-minus-losses count with its sign ("+3", "−4", "±0").
+    static func signed(_ n:Int)->String {n>0 ? "+\(n)":n<0 ? "−\(-n)":"±0"}
+    /// Rounded half up to one decimal, so Android and iOS always print the same value.
+    static func percent(_ rate:Double?)->String {rate.map{String(format:"%.1f%%",($0*1000+0.5).rounded(.down)/10)} ?? "―"}
     static func word(_ r:Result)->String {switch r{case .win:return "勝ち";case .loss:return "負け";case .draw:return "引き分け";case .other:return "結果なし"}}
 }

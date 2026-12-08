@@ -52,7 +52,8 @@ final class FlowTests:XCTestCase {
         tap("home",app);XCTAssertTrue(app.buttons["mode_study"].waitForExistence(timeout:10))
     }
     /// 成績分析 on copied records: three Shogi Wars games pasted through the real pasteboard and the archive, the
-    /// account picked from the names written in them, the numbers checked (2 wins 1 loss) and a record opened in the study mode.
+    /// account picked from the names written in them, the numbers checked (2 wins 1 loss), the takeaways, the results
+    /// strip (a square opens its game), every chart card, and a record opened in the study mode.
     func testRecordAnalysisFromCopiedRecords()throws {
         let bundle=Bundle(for:Self.self)
         let games=try String(contentsOf:XCTUnwrap(bundle.url(forResource:"analysis_games",withExtension:"txt")),encoding:.utf8).components(separatedBy:"=====\n").filter{!$0.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty}
@@ -72,9 +73,19 @@ final class FlowTests:XCTestCase {
         tap("account_save",app)
         let rate=app.staticTexts["analysis_rate"];XCTAssertTrue(rate.waitForExistence(timeout:10));XCTAssertEqual(rate.label,"66.7%")
         XCTAssertTrue(app.descendants(matching:.any)["analysis_sente"].label.contains("50.0%"));XCTAssertTrue(app.descendants(matching:.any)["analysis_gote"].label.contains("100.0%"));shot("21-analysis-summary")
-        app.swipeUp();shot("22-analysis-charts");app.swipeUp();shot("23-analysis-trend")
+        // Takeaways: the ranks written in the three Wars records (三段 vs 三段 twice, vs 二段 once) and their 戦型.
+        let insights=app.descendants(matching:.any)["analysis_insights"];XCTAssertTrue(insights.waitForExistence(timeout:5))
+        XCTAssertTrue(insights.label.contains("同格に1勝1敗、格下に1勝0敗"),insights.label);XCTAssertTrue(insights.label.contains("四間飛車が最も多く2局"),insights.label)
+        // The results strip: three squares, oldest first; the newest one opens that game.
+        let squares=app.buttons.matching(identifier:"analysis_form");XCTAssertEqual(squares.count,3)
+        let newest=app.buttons.matching(NSPredicate(format:"identifier == %@ AND label CONTAINS %@","analysis_form","nekoneko2")).firstMatch
+        for _ in 0..<4{if newest.isHittable{break};app.swipeUp()}
+        XCTAssertTrue(newest.label.hasPrefix("勝ち"),newest.label);shot("22-analysis-form");newest.tap()
+        XCTAssertTrue(app.alerts.buttons["閉じる"].waitForExistence(timeout:5));app.alerts.buttons["閉じる"].tap()
+        XCTAssertTrue(app.descendants(matching:.any)["analysis_balance"].exists&&app.descendants(matching:.any)["analysis_months"].exists&&app.descendants(matching:.any)["analysis_moves"].exists&&app.descendants(matching:.any)["analysis_strength"].exists&&app.descendants(matching:.any)["analysis_times"].exists&&app.descendants(matching:.any)["analysis_openings"].exists,"every chart card shown")
+        app.swipeUp();shot("23-analysis-charts");app.swipeUp();shot("23a-analysis-sides-moves");app.swipeUp();shot("23b-analysis-context")
         let row=app.buttons.matching(NSPredicate(format:"identifier == %@ AND label CONTAINS %@","analysis_row","hayabusa_77")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout:5));for _ in 0..<8{if row.isHittable{break};app.swipeUp()}
+        XCTAssertTrue(row.waitForExistence(timeout:5));for _ in 0..<20{if row.isHittable{break};app.swipeUp()}
         XCTAssertTrue(row.label.hasPrefix("負け"));shot("24-analysis-list");row.tap()
         XCTAssertTrue(app.alerts.buttons["検討で開く"].waitForExistence(timeout:5));shot("25-analysis-detail");app.alerts.buttons["検討で開く"].tap()
         if app.alerts.buttons["開く"].waitForExistence(timeout:5){app.alerts.buttons["開く"].tap()}
