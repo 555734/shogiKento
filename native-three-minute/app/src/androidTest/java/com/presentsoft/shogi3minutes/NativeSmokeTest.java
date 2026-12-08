@@ -274,15 +274,27 @@ public final class NativeSmokeTest extends Instrumentation {
   java.util.concurrent.CountDownLatch finished=new java.util.concurrent.CountDownLatch(1);String action="com.presentsoft.shogi3minutes.TEST_CLIPBOARD_FINISHED";
   BroadcastReceiver receiver=new BroadcastReceiver(){public void onReceive(Context c,Intent i){finished.countDown();}};
   if(Build.VERSION.SDK_INT>=33)getTargetContext().registerReceiver(receiver,new IntentFilter(action),Context.RECEIVER_EXPORTED);else getTargetContext().registerReceiver(receiver,new IntentFilter(action));
-  boolean paused=false;long deadline=SystemClock.elapsedRealtime()+10000;
+  long deadline=SystemClock.elapsedRealtime()+10000;
+  // The return is recorded when it happens, on the main thread: the target's onPause, then its window gaining focus
+  // while resumed. Polling missed it in CI run 48046079107: the source's broadcast is sent from its onDestroy, which
+  // came after the target had regained focus and its own import dialog (200 ms later) had taken that focus again.
+  MainActivity target=activity;java.util.concurrent.atomic.AtomicBoolean paused=new java.util.concurrent.atomic.AtomicBoolean(),returned=new java.util.concurrent.atomic.AtomicBoolean();
+  Application.ActivityLifecycleCallbacks lifecycle=new Application.ActivityLifecycleCallbacks(){
+   public void onActivityPaused(Activity a){if(a==target)paused.set(true);}
+   public void onActivityCreated(Activity a,Bundle b){}public void onActivityStarted(Activity a){}public void onActivityResumed(Activity a){}
+   public void onActivityStopped(Activity a){}public void onActivitySaveInstanceState(Activity a,Bundle b){}public void onActivityDestroyed(Activity a){}};
+  ViewTreeObserver.OnWindowFocusChangeListener focus=has->{if(has&&paused.get()&&target.resumed)returned.set(true);};
+  if(waitForReturn)main(()->{target.getApplication().registerActivityLifecycleCallbacks(lifecycle);target.getWindow().getDecorView().getViewTreeObserver().addOnWindowFocusChangeListener(focus);});
   try{
-   Intent source=new Intent().setClassName(getContext().getPackageName(),ClipboardSourceActivity.class.getName()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("text",text).putExtra("sensitive",sensitive).putExtra("return_package",getTargetContext().getPackageName());
-   getTargetContext().startActivity(source);
-   while(finished.getCount()>0&&SystemClock.elapsedRealtime()<deadline){if(!activity.resumed)paused=true;SystemClock.sleep(40);}
-   check(finished.getCount()==0,"external clipboard source copied and finished before continuing");
-  }finally{getTargetContext().unregisterReceiver(receiver);}
-  while(waitForReturn&&SystemClock.elapsedRealtime()<deadline){if(!activity.resumed)paused=true;if(paused&&activity.resumed&&activity.hasWindowFocus())break;SystemClock.sleep(40);}
-  if(waitForReturn)check(paused&&activity.resumed&&activity.hasWindowFocus(),"external clipboard app backgrounds and resumes target");
+   try{
+    Intent source=new Intent().setClassName(getContext().getPackageName(),ClipboardSourceActivity.class.getName()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra("text",text).putExtra("sensitive",sensitive).putExtra("return_package",getTargetContext().getPackageName());
+    getTargetContext().startActivity(source);
+    while(finished.getCount()>0&&SystemClock.elapsedRealtime()<deadline)SystemClock.sleep(40);
+    check(finished.getCount()==0,"external clipboard source copied and finished before continuing");
+   }finally{getTargetContext().unregisterReceiver(receiver);}
+   while(waitForReturn&&!returned.get()&&SystemClock.elapsedRealtime()<deadline)SystemClock.sleep(40);
+   if(waitForReturn)main(()->check(paused.get()&&returned.get()&&target.resumed,"external clipboard app backgrounds and resumes target (paused "+paused.get()+", regained window focus while resumed "+returned.get()+", resumed now "+target.resumed+")"));
+  }finally{if(waitForReturn)main(()->{target.getApplication().unregisterActivityLifecycleCallbacks(lifecycle);target.getWindow().getDecorView().getViewTreeObserver().removeOnWindowFocusChangeListener(focus);});}
  }
  void awaitChoice(String positive){long end=SystemClock.elapsedRealtime()+10000;java.util.concurrent.atomic.AtomicBoolean shown=new java.util.concurrent.atomic.AtomicBoolean();while(SystemClock.elapsedRealtime()<end){main(()->{AlertDialog d=activity.choiceDialog;shown.set(d!=null&&d.isShowing()&&d.getButton(AlertDialog.BUTTON_POSITIVE)!=null&&positive.contentEquals(d.getButton(AlertDialog.BUTTON_POSITIVE).getText()));});if(shown.get())return;SystemClock.sleep(40);}check(false,"expected clipboard dialog: "+positive);}
  void noClipboardDialog(){SystemClock.sleep(750);main(()->check(activity.choiceDialog==null,"ordinary, sensitive or already-handled clipboard remains silent"));}
