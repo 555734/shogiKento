@@ -140,12 +140,12 @@ public final class MainActivity extends Activity {
     final EvaluationHistory.Point point=history.points.get(index);final ShogiGame position;
     try{position=GraphSweep.position(history,index);}catch(IllegalArgumentException e){graphSkipped.add(point);continue;}
     if(StudyAnalysis.invalid(position)!=null){graphSkipped.add(point);continue;}
-    if(position.legal(position.turn).isEmpty()){EvaluationHistory.Score end=GraphSweep.terminal(position);if(end==null)graphSkipped.add(point);else{point.score=end;graphUnsaved=true;}continue;}
+    if(position.legal(position.turn).isEmpty()){EvaluationHistory.Score end=GraphSweep.terminal(position);if(end==null)graphSkipped.add(point);else{point.score=end;point.origin=EvaluationHistory.TERMINAL;graphUnsaved=true;}continue;}
     final int revision=++graphRevision;graphPoint=point;graphSearches++;
     graphAi.analyze(UsiPosition.sfen(position),GraphSweep.NODES,GraphSweep.MILLIS,1,(answer,error)->{
      if(revision!=graphRevision)return;graphPoint=null;
      if(error!=null){graphError=error;android.util.Log.w("ShogiAI","Graph sweep stopped: "+error);invalidate();return;}
-     EvaluationHistory.Score score=GraphSweep.score(position,answer);if(score==null)graphSkipped.add(point);else if(point.score==null){point.score=score;graphUnsaved=true;}
+     EvaluationHistory.Score score=GraphSweep.score(position,answer);if(score==null)graphSkipped.add(point);else if(point.score==null){point.score=score;point.origin=EvaluationHistory.GRAPH;graphUnsaved=true;}
      long now=SystemClock.uptimeMillis();if(graphUnsaved&&now-lastGraphSaved>=2000){lastGraphSaved=now;graphUnsaved=false;save();}
      invalidate();sweepGraph();
     });
@@ -161,7 +161,7 @@ public final class MainActivity extends Activity {
   void startAnalysis(){
    if(mode!=STUDY||!resumed)return;final int revision=analysisRevision;final ShogiGame position=StudyAnalysis.snapshot(game,analysisSide);
    String invalid=StudyAnalysis.invalid(position);if(invalid!=null){analyzing=false;analysisStatus=invalid;invalidate();return;}
-   List<ShogiGame.Move> legal=position.legal(position.turn);if(legal.isEmpty()){analyzing=false;if(position.checked(position.turn)){displayScore=new EvaluationHistory.Score(-position.turn,true,0);evalHistory.complete(EvaluationHistory.key(position),displayScore);save();}analysisStatus=(analysisSide==1?"先手":"後手")+(position.checked(position.turn)?"の玉が詰みです・候補手なし":"に合法手がありません");invalidate();return;}
+   List<ShogiGame.Move> legal=position.legal(position.turn);if(legal.isEmpty()){analyzing=false;if(position.checked(position.turn)){displayScore=new EvaluationHistory.Score(-position.turn,true,0);evalHistory.complete(EvaluationHistory.key(position),displayScore,EvaluationHistory.TERMINAL);save();}analysisStatus=(analysisSide==1?"先手":"後手")+(position.checked(position.turn)?"の玉が詰みです・候補手なし":"に合法手がありません");invalidate();return;}
    if(!ai.ready){analysisStatus="AI読み込み中…";configureAi();return;}
    final String sfen=UsiPosition.sfen(position);ai.analyzeContinuously(sfen,Math.min(3,legal.size()),(answer,error)->{
     if(mode!=STUDY||!resumed||revision!=analysisRevision||!UsiPosition.sfen(StudyAnalysis.snapshot(game,analysisSide)).equals(sfen))return;
@@ -169,7 +169,7 @@ public final class MainActivity extends Activity {
     if(error!=null||answer==null){analyzing=false;displayScore=null;analysisStatus="AIエラー・タップで再試行";invalidate();return;}
     ArrayList<String> labels=new ArrayList<>();ArrayList<ShogiGame.Move> roots=new ArrayList<>();for(StudyAnalysis.Candidate candidate:answer.candidates){ShogiGame.Move move=UsiPosition.legalMove(position,candidate.move);if(move==null){cancelCpu();displayScore=null;analysisStatus="候補手を検証できません・タップで再試行";invalidate();return;}labels.add(StudyAnalysis.notation(position,move));roots.add(move);}
     if(answer.candidates.isEmpty()){cancelCpu();displayScore=null;analysisStatus="評価値を取得できません・タップで再試行";invalidate();return;}
-    analyzing=true;analysisUpdates++;analysisResult=answer;analysisBoard=position;analysisMoves=labels;analysisRoots=roots;analyzedPosition=sfen;analysisStatus="";displayScore=EvaluationHistory.Score.from(answer.candidates.get(0),position.turn);evalHistory.complete(EvaluationHistory.key(position),displayScore);
+    analyzing=true;analysisUpdates++;analysisResult=answer;analysisBoard=position;analysisMoves=labels;analysisRoots=roots;analyzedPosition=sfen;analysisStatus="";displayScore=EvaluationHistory.Score.from(answer.candidates.get(0),position.turn);evalHistory.complete(EvaluationHistory.key(position),displayScore,EvaluationHistory.LIVE);
     long now=SystemClock.uptimeMillis();if(now-lastAnalysisSaved>=2000){lastAnalysisSaved=now;save();}invalidate();
    });
   }

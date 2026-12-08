@@ -13,11 +13,15 @@ final class EvaluationHistory implements Serializable {
   String percentage(boolean sente){int value=sente?senteTenths():goteTenths();int b=sente?bound:-bound;return (b>0?"≥":b<0?"≤":"")+String.format(Locale.US,"%.1f%%",value/10.0);}
   float graphValue(){return mate?(cp>0?2000:-2000):Math.max(-2000,Math.min(2000,cp));}
  }
+ /** Score origins: the live analysis's native search, the graph sweep's native search, the checkmate rule. */
+ static final byte LIVE=1,GRAPH=2,TERMINAL=3;
  static final class Point implements Serializable {
   private static final long serialVersionUID=1L;
   final String key;Score score;int side;String label;int parent=-1,preferred=-1;
   // True only after the user picks a branch from the move list; otherwise navigation follows the main line (first child).
   boolean chosen;
+  /** Where the score came from in this session (not saved; 0 when unknown or loaded): LIVE, GRAPH or TERMINAL. */
+  transient byte origin;
   Point(String key){this.key=key;}
  }
  final ArrayList<Point> points=new ArrayList<>();int cursor,firstEdit;boolean imported;String title;
@@ -105,7 +109,8 @@ final class EvaluationHistory implements Serializable {
  void advance(String key){advance(key,null);}
  void advance(String key,String label){if(points.isEmpty()){reset(key);return;}if(points.get(cursor).key.equals(key))return;tree();int parent=currentNode();for(int i=0;i<nodes.size();i++)if(nodes.get(i).parent==parent&&nodes.get(i).key.equals(key)){focusNode(i);return;}Point p=new Point(key);p.parent=parent;p.label=label;nodes.add(p);focusNode(nodes.size()-1);}
  void undo(String key){if(cursor>0&&points.get(cursor-1).key.equals(key))seek(cursor-1);else reset(key);}
- boolean complete(String key,Score score){if(points.isEmpty()||!points.get(cursor).key.equals(key))return false;points.get(cursor).score=score;return true;}
+ boolean complete(String key,Score score){return complete(key,score,(byte)0);}
+ boolean complete(String key,Score score,byte origin){if(points.isEmpty()||!points.get(cursor).key.equals(key))return false;Point p=points.get(cursor);p.score=score;p.origin=origin;return true;}
  int currentEdit(){return firstEdit+cursor;}
  List<String> keys(){ArrayList<String> result=new ArrayList<>();for(Point p:points)result.add(p.key);return result;}
  /** Step/jump within the displayed line; the continuation is re-derived so an unchosen fork resumes the main line. */

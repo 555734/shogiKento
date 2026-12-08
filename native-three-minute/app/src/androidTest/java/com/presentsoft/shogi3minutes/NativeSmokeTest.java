@@ -534,11 +534,17 @@ public final class NativeSmokeTest extends Instrumentation {
   while(SystemClock.elapsedRealtime()<end){main(()->done.set(!v.graphSweeping()&&GraphSweep.next(v.evalHistory,v.graphSkipped)<0));if(done.get())break;SystemClock.sleep(200);}
   main(()->{check(done.get()&&v.graphError==null,"graph sweep finishes the whole record: "+v.graphSearches+" searches / "+v.graphError);check(v.graphSkipped.isEmpty(),"no imported position is left without a graph score");
    for(int i=0;i<80;i++){EvaluationHistory.Score s=v.evalHistory.points.get(i).score;check(s!=null,"graph point at ply "+i);}
-   check(v.graphSearches>=78,"one native search per non-terminal position: "+v.graphSearches);
+   // Plies 0-78 can only be scored by a native search: the sweep's, or the live analysis's when the test made the ply
+   // current before the sweep got there (scores already present are kept, so the sweep does not search them again).
+   int graphScores=0,liveScores=0;StringBuilder other=new StringBuilder();
+   for(int i=0;i<79;i++){byte origin=v.evalHistory.points.get(i).origin;if(origin==EvaluationHistory.GRAPH)graphScores++;else if(origin==EvaluationHistory.LIVE)liveScores++;else other.append(' ').append(i).append(':').append(origin);}
+   check(other.length()==0,"one native search behind every non-terminal position's score:"+other);
+   check(graphScores>0&&v.graphSearches>=graphScores,"each sweep score from its own native search: "+v.graphSearches+" searches, "+graphScores+" sweep scores, "+liveScores+" live scores kept");
+   check(v.evalHistory.points.get(79).origin==EvaluationHistory.TERMINAL,"final checkmate scored by the terminal rule, without a search");
    check(Math.abs(v.evalHistory.points.get(0).score.cp)<400&&!v.evalHistory.points.get(0).score.mate,"initial position is close to even");
    check(v.evalHistory.points.get(78).score.graphValue()==2000&&v.evalHistory.points.get(79).score.mate&&v.evalHistory.points.get(79).score.graphValue()==2000,"sente mate shows at the top of the graph");
    check(v.ai.engine.alive()&&v.graphAi.engine.alive()&&v.ai.engine!=v.graphAi.engine,"both native processes stay healthy");});
-  try(PrintWriter out=new PrintWriter(new File(getTargetContext().getExternalFilesDir(null),"graph_sweep.txt"))){out.println("PASS evaluation graph sweep: all 80 positions of the imported Quest record scored first to last by a second native process ("+v.graphSearches+" searches, "+GraphSweep.NODES+" nodes / "+GraphSweep.MILLIS+"ms each) while the current position kept its continuous analysis.");for(int i=0;i<80;i++){EvaluationHistory.Score s=v.evalHistory.points.get(i).score;out.println(i+"\t"+(s.mate?"mate":"cp")+"\t"+s.cp);}}
+  try(PrintWriter out=new PrintWriter(new File(getTargetContext().getExternalFilesDir(null),"graph_sweep.txt"))){out.println("PASS evaluation graph sweep: all 80 positions of the imported Quest record scored first to last by a second native process ("+v.graphSearches+" searches, "+GraphSweep.NODES+" nodes / "+GraphSweep.MILLIS+"ms each) while the current position kept its continuous analysis. Every score comes from a native search (sweep or, for plies made current first, the live analysis) or, for the final checkmate, the terminal rule.");String[] origins={"?","live","sweep","terminal"};for(int i=0;i<80;i++){EvaluationHistory.Point p=v.evalHistory.points.get(i);EvaluationHistory.Score s=p.score;out.println(i+"\t"+(s.mate?"mate":"cp")+"\t"+s.cp+"\t"+origins[p.origin]);}}
   screenshot("57_graph_sweep_complete.png");
  }
  void analysisReadyIfPossible(){main(()->v.refreshAnalysis());if(!v.game.legal(v.analysisSide).isEmpty())analysisReady();}
