@@ -2,7 +2,15 @@
 
 Status checked on 2026-10-25 (Japan time). Package/bundle: `com.presentsoft.shogi3minutes`.
 
-## Current delivery: 1.16.0 (25)
+## 1.20.0 (29): December 2026
+
+New in this version (Android and iOS): 成績分析 (personal results from archived copied records, chart-heavy page), 戦型 judged from the moves (with filters), every position of a study line scored for the evaluation graph, and larger text on the analysis page. The owner's decisions, December 8–9: the iOS StoreKit purchase test alone gets 6 minutes, and its refund update up to 60 s; iOS 1.20.0 releases automatically after approval (`AFTER_APPROVAL`); the Android per-move save moves off the UI thread, keeping the 100 ms move-commit check; the signed iOS upload goes through the existing Kiki-public workflow.
+
+- **iOS tests:** in [run 48055496638](https://github.com/555734/shogiKento/actions/runs/48055496638) on `1c5b57da04fe2f0c2cb635ccdbefbc7e99759b58`, all 19 unit tests passed, including the StoreKit Test purchase, entitlement, restart, restore and refund relock (276 s). All 7 UI flows passed, including 成績分析 with 戦型. The iPhone and iPad store screenshot flows passed. The upload step in that run stopped because this repository has no signing secrets.
+- **iOS upload:** the Kiki-public signed upload, [run 48221989297](https://github.com/555734/Kiki-public/actions/runs/48221989297), pinned to the same commit, uploaded 1.20.0 (29). Apple build `506512ed-daec-409b-9701-d623cd362c6b` reached `VALID`, and Japanese TestFlight notes were set. Apple's only warning concerns the future SDK requirement (iOS 27 SDK from April 2027).
+- **iOS review submission:** not done by CI. Creating App Store version 1.20.0 returned `403 FORBIDDEN_ERROR: The API key in use does not allow this request`, the same refusal as the 1.19.0 submission on November 17. That key can upload builds but not create versions or submit them. The owner submits in App Store Connect: version 1.20.0, build 29, the notes in `ios/scripts/whats_new_1.20.0.txt`, automatic release after approval.
+
+## Earlier delivery: 1.16.0 (25)
 
 - Application source: `d1e44711d1e3333c94e79f5d3e73febe80a6c692`. Includes the three ranked candidate arrows, production AdMob IDs, UMP gating and the iOS purchase-presentation fix. Later `7f88be0` changes only the UI-test floating-point assertion and screenshot verification workflow; the uploaded app is unchanged.
 - Android signed APK/AAB and all 3,051 assertions passed in [run 39541441125](https://github.com/555734/shogiKento/actions/runs/39541441125). [Download build 25](https://github.com/555734/shogiKento/releases/tag/v1.16.0-store-25); source archive is linked beside the APK. Target SDK 36, existing upload signature preserved, `AD_ID` absent from the signed APK.
