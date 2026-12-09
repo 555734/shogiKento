@@ -1,0 +1,1016 @@
+[
+  {
+    "file": "Shogi_3min.apk",
+    "size": 33270207,
+    "sha256": "3e65269403ab159c5d58bddca81070dd323d3f98f6589ae7bb379e95dfb3a2a4",
+    "parts": [
+      "Shogi_3min.apk.part000",
+      "Shogi_3min.apk.part001",
+      "Shogi_3min.apk.part002",
+      "Shogi_3min.apk.part003",
+      "Shogi_3min.apk.part004",
+      "Shogi_3min.apk.part005",
+      "Shogi_3min.apk.part006",
+      "Shogi_3min.apk.part007",
+      "Shogi_3min.apk.part008",
+      "Shogi_3min.apk.part009",
+      "Shogi_3min.apk.part010",
+      "Shogi_3min.apk.part011",
+      "Shogi_3min.apk.part012",
+      "Shogi_3min.apk.part013",
+      "Shogi_3min.apk.part014",
+      "Shogi_3min.apk.part015",
+      "Shogi_3min.apk.part016",
+      "Shogi_3min.apk.part017",
+      "Shogi_3min.apk.part018",
+      "Shogi_3min.apk.part019",
+      "Shogi_3min.apk.part020",
+      "Shogi_3min.apk.part021",
+      "Shogi_3min.apk.part022",
+      "Shogi_3min.apk.part023",
+      "Shogi_3min.apk.part024",
+      "Shogi_3min.apk.part025",
+      "Shogi_3min.apk.part026",
+      "Shogi_3min.apk.part027",
+      "Shogi_3min.apk.part028",
+      "Shogi_3min.apk.part029",
+      "Shogi_3min.apk.part030",
+      "Shogi_3min.apk.part031",
+      "Shogi_3min.apk.part032",
+      "Shogi_3min.apk.part033",
+      "Shogi_3min.apk.part034",
+      "Shogi_3min.apk.part035",
+      "Shogi_3min.apk.part036",
+      "Shogi_3min.apk.part037",
+      "Shogi_3min.apk.part038",
+      "Shogi_3min.apk.part039",
+      "Shogi_3min.apk.part040",
+      "Shogi_3min.apk.part041",
+      "Shogi_3min.apk.part042",
+      "Shogi_3min.apk.part043",
+      "Shogi_3min.apk.part044",
+      "Shogi_3min.apk.part045",
+      "Shogi_3min.apk.part046",
+      "Shogi_3min.apk.part047",
+      "Shogi_3min.apk.part048",
+      "Shogi_3min.apk.part049",
+      "Shogi_3min.apk.part050",
+      "Shogi_3min.apk.part051",
+      "Shogi_3min.apk.part052",
+      "Shogi_3min.apk.part053",
+      "Shogi_3min.apk.part054",
+      "Shogi_3min.apk.part055"
+    ]
+  },
+  {
+    "file": "Shogi_3min_complete_source.zip",
+    "size": 34891505,
+    "sha256": "fa24f0abbe444e6caadb379e95202e2c1878037c040c10cae9458d123168fb92",
+    "parts": [
+      "Shogi_3min_complete_source.zip.part000",
+      "Shogi_3min_complete_source.zip.part001",
+      "Shogi_3min_complete_source.zip.part002",
+      "Shogi_3min_complete_source.zip.part003",
+      "Shogi_3min_complete_source.zip.part004",
+      "Shogi_3min_complete_source.zip.part005",
+      "Shogi_3min_complete_source.zip.part006",
+      "Shogi_3min_complete_source.zip.part007",
+      "Shogi_3min_complete_source.zip.part008",
+      "Shogi_3min_complete_source.zip.part009",
+      "Shogi_3min_complete_source.zip.part010",
+      "Shogi_3min_complete_source.zip.part011",
+      "Shogi_3min_complete_source.zip.part012",
+      "Shogi_3min_complete_source.zip.part013",
+      "Shogi_3min_complete_source.zip.part014",
+      "Shogi_3min_complete_source.zip.part015",
+      "Shogi_3min_complete_source.zip.part016",
+      "Shogi_3min_complete_source.zip.part017",
+      "Shogi_3min_complete_source.zip.part018",
+      "Shogi_3min_complete_source.zip.part019",
+      "Shogi_3min_complete_source.zip.part020",
+      "Shogi_3min_complete_source.zip.part021",
+      "Shogi_3min_complete_source.zip.part022",
+      "Shogi_3min_complete_source.zip.part023",
+      "Shogi_3min_complete_source.zip.part024",
+      "Shogi_3min_complete_source.zip.part025",
+      "Shogi_3min_complete_source.zip.part026",
+      "Shogi_3min_complete_source.zip.part027",
+      "Shogi_3min_complete_source.zip.part028",
+      "Shogi_3min_complete_source.zip.part029",
+      "Shogi_3min_complete_source.zip.part030",
+      "Shogi_3min_complete_source.zip.part031",
+      "Shogi_3min_complete_source.zip.part032",
+      "Shogi_3min_complete_source.zip.part033",
+      "Shogi_3min_complete_source.zip.part034",
+      "Shogi_3min_complete_source.zip.part035",
+      "Shogi_3min_complete_source.zip.part036",
+      "Shogi_3min_complete_source.zip.part037",
+      "Shogi_3min_complete_source.zip.part038",
+      "Shogi_3min_complete_source.zip.part039",
+      "Shogi_3min_complete_source.zip.part040",
+      "Shogi_3min_complete_source.zip.part041",
+      "Shogi_3min_complete_source.zip.part042",
+      "Shogi_3min_complete_source.zip.part043",
+      "Shogi_3min_complete_source.zip.part044",
+      "Shogi_3min_complete_source.zip.part045",
+      "Shogi_3min_complete_source.zip.part046",
+      "Shogi_3min_complete_source.zip.part047",
+      "Shogi_3min_complete_source.zip.part048",
+      "Shogi_3min_complete_source.zip.part049",
+      "Shogi_3min_complete_source.zip.part050",
+      "Shogi_3min_complete_source.zip.part051",
+      "Shogi_3min_complete_source.zip.part052",
+      "Shogi_3min_complete_source.zip.part053",
+      "Shogi_3min_complete_source.zip.part054",
+      "Shogi_3min_complete_source.zip.part055",
+      "Shogi_3min_complete_source.zip.part056",
+      "Shogi_3min_complete_source.zip.part057",
+      "Shogi_3min_complete_source.zip.part058"
+    ]
+  },
+  {
+    "file": "verification_logs.zip",
+    "size": 3240738,
+    "sha256": "df9320094390bf374959140089c5abca16b70d716cc52206571b1d69b9776bbe",
+    "parts": [
+      "verification_logs.zip.part000",
+      "verification_logs.zip.part001",
+      "verification_logs.zip.part002",
+      "verification_logs.zip.part003",
+      "verification_logs.zip.part004",
+      "verification_logs.zip.part005"
+    ]
+  },
+  {
+    "file": "00_launch.png",
+    "size": 2616893,
+    "sha256": "45679472b3ab2798d900d65e42d496446fdcb1fdc531dedd8c9889578979119a",
+    "parts": [
+      "00_launch.png.part000",
+      "00_launch.png.part001",
+      "00_launch.png.part002",
+      "00_launch.png.part003",
+      "00_launch.png.part004"
+    ]
+  },
+  {
+    "file": "00_mode_selection.png",
+    "size": 2313505,
+    "sha256": "57fb176a7020c658f2214dfcc8fd797b67e7f38cb3cef1154ee39650ddbe3dc8",
+    "parts": [
+      "00_mode_selection.png.part000",
+      "00_mode_selection.png.part001",
+      "00_mode_selection.png.part002",
+      "00_mode_selection.png.part003"
+    ]
+  },
+  {
+    "file": "01_initial_and_cpu.png",
+    "size": 1889446,
+    "sha256": "6031cb47f95628c548bee27e9ced559f944b99dc85a87a12c009b28d906d1442",
+    "parts": [
+      "01_initial_and_cpu.png.part000",
+      "01_initial_and_cpu.png.part001",
+      "01_initial_and_cpu.png.part002",
+      "01_initial_and_cpu.png.part003"
+    ]
+  },
+  {
+    "file": "02_promotion_capture_drop.png",
+    "size": 1698516,
+    "sha256": "0afefb17bb95fbf91d4aa9e8ccffeb673747782a6034869e7b4a2b179b826b78",
+    "parts": [
+      "02_promotion_capture_drop.png.part000",
+      "02_promotion_capture_drop.png.part001",
+      "02_promotion_capture_drop.png.part002"
+    ]
+  },
+  {
+    "file": "03_timeout.png",
+    "size": 1511405,
+    "sha256": "4a3cd108703ad81894867eef6976792a6fb53e44b3414b59d91c0234a94a946b",
+    "parts": [
+      "03_timeout.png.part000",
+      "03_timeout.png.part001",
+      "03_timeout.png.part002"
+    ]
+  },
+  {
+    "file": "04_enlarged_native_ai.png",
+    "size": 1873476,
+    "sha256": "0c26430322cf9513306624963e66bf3f4f2b5c0fcab4576c4fea8720ce8c96a0",
+    "parts": [
+      "04_enlarged_native_ai.png.part000",
+      "04_enlarged_native_ai.png.part001",
+      "04_enlarged_native_ai.png.part002",
+      "04_enlarged_native_ai.png.part003"
+    ]
+  },
+  {
+    "file": "05_uniform_all_types.png",
+    "size": 2175566,
+    "sha256": "093b34ad27b16a21cd037bb80bb178e9a8bc7b901795b3bdd03e854c02f86234",
+    "parts": [
+      "05_uniform_all_types.png.part000",
+      "05_uniform_all_types.png.part001",
+      "05_uniform_all_types.png.part002",
+      "05_uniform_all_types.png.part003"
+    ]
+  },
+  {
+    "file": "06_study_free_moves.png",
+    "size": 1741324,
+    "sha256": "6afc65fbeffce1ebfc78ce78359a4c489195d3f189ad1bc858f90ece6d54276f",
+    "parts": [
+      "06_study_free_moves.png.part000",
+      "06_study_free_moves.png.part001",
+      "06_study_free_moves.png.part002"
+    ]
+  },
+  {
+    "file": "07_study_analysis_initial.png",
+    "size": 1714161,
+    "sha256": "619ab508eda45bb90be8fde7a9a2d97abdc491b1feae50a0fe38278d575e8606",
+    "parts": [
+      "07_study_analysis_initial.png.part000",
+      "07_study_analysis_initial.png.part001",
+      "07_study_analysis_initial.png.part002"
+    ]
+  },
+  {
+    "file": "08_study_analysis_gote.png",
+    "size": 1721358,
+    "sha256": "d7782024f73a937e9c631e906a5fbaa4128951462abf48450dcce4ebbcdc3dcc",
+    "parts": [
+      "08_study_analysis_gote.png.part000",
+      "08_study_analysis_gote.png.part001",
+      "08_study_analysis_gote.png.part002"
+    ]
+  },
+  {
+    "file": "09_study_invalid_position.png",
+    "size": 1719708,
+    "sha256": "fa4927a6f547588cca9e415f064c3754c3cf1d0890f8fff19b0ea036967f4878",
+    "parts": [
+      "09_study_invalid_position.png.part000",
+      "09_study_invalid_position.png.part001",
+      "09_study_invalid_position.png.part002"
+    ]
+  },
+  {
+    "file": "10_study_analysis_final.png",
+    "size": 1714992,
+    "sha256": "a08f9aae1b90a8776351466b5815250d6c8caf803150fb5689b950c0922b85cc",
+    "parts": [
+      "10_study_analysis_final.png.part000",
+      "10_study_analysis_final.png.part001",
+      "10_study_analysis_final.png.part002"
+    ]
+  },
+  {
+    "file": "11_evaluation_graph_sente.png",
+    "size": 1736388,
+    "sha256": "186c518440edececbb8639ed977e5b620a3a088727f03b4bec26434d92316869",
+    "parts": [
+      "11_evaluation_graph_sente.png.part000",
+      "11_evaluation_graph_sente.png.part001",
+      "11_evaluation_graph_sente.png.part002"
+    ]
+  },
+  {
+    "file": "12_evaluation_graph_history.png",
+    "size": 1752111,
+    "sha256": "bb258aa7b7ebf1f860ffc4b6614aa199d90ea82621834c0b14f74025b7a137af",
+    "parts": [
+      "12_evaluation_graph_history.png.part000",
+      "12_evaluation_graph_history.png.part001",
+      "12_evaluation_graph_history.png.part002"
+    ]
+  },
+  {
+    "file": "13_evaluation_graph_restored.png",
+    "size": 1757639,
+    "sha256": "5bfd37fba4823a484c06d3e39e4a228136ad1d2c7e89610f9e5f11d58832053d",
+    "parts": [
+      "13_evaluation_graph_restored.png.part000",
+      "13_evaluation_graph_restored.png.part001",
+      "13_evaluation_graph_restored.png.part002"
+    ]
+  },
+  {
+    "file": "14_reported_position.png",
+    "size": 1742301,
+    "sha256": "de0882aee67b843e19230809330118e589d6a6c28abc5ca5f74180668a2a86e5",
+    "parts": [
+      "14_reported_position.png.part000",
+      "14_reported_position.png.part001",
+      "14_reported_position.png.part002"
+    ]
+  },
+  {
+    "file": "15_ai_recovery.png",
+    "size": 1742301,
+    "sha256": "de0882aee67b843e19230809330118e589d6a6c28abc5ca5f74180668a2a86e5",
+    "parts": [
+      "15_ai_recovery.png.part000",
+      "15_ai_recovery.png.part001",
+      "15_ai_recovery.png.part002"
+    ]
+  },
+  {
+    "file": "16_match_promotion_popup.png",
+    "size": 1688379,
+    "sha256": "ae774a08319ac81e0e41621d6a5099eef1ca237d827500d2f2007ef229533ccd",
+    "parts": [
+      "16_match_promotion_popup.png.part000",
+      "16_match_promotion_popup.png.part001",
+      "16_match_promotion_popup.png.part002"
+    ]
+  },
+  {
+    "file": "17_study_promotion_popup.png",
+    "size": 1178300,
+    "sha256": "930596fa8b4718ae0f3ab45f2040bb8db54682b7da8c863b1a93c4b89145c220",
+    "parts": [
+      "17_study_promotion_popup.png.part000",
+      "17_study_promotion_popup.png.part001"
+    ]
+  },
+  {
+    "file": "18_study_promoted_piece.png",
+    "size": 1522823,
+    "sha256": "888b513838d52cc4f7ed7a406930fd37875cccb1897766e658816190b7eb5f49",
+    "parts": [
+      "18_study_promoted_piece.png.part000",
+      "18_study_promoted_piece.png.part001",
+      "18_study_promoted_piece.png.part002"
+    ]
+  },
+  {
+    "file": "19_reference_study_layout.png",
+    "size": 1714305,
+    "sha256": "f67a7f37ecfff6f0fc2dc71cd41266dd75c5b7bacf367370b73527f3d544641d",
+    "parts": [
+      "19_reference_study_layout.png.part000",
+      "19_reference_study_layout.png.part001",
+      "19_reference_study_layout.png.part002"
+    ]
+  },
+  {
+    "file": "20_reference_match_layout.png",
+    "size": 1873541,
+    "sha256": "536a30f559c76b2d68ac4b398804665c4aa41b639aac8756c457c6d5f5f0704d",
+    "parts": [
+      "20_reference_match_layout.png.part000",
+      "20_reference_match_layout.png.part001",
+      "20_reference_match_layout.png.part002",
+      "20_reference_match_layout.png.part003"
+    ]
+  },
+  {
+    "file": "21_continuous_initial.png",
+    "size": 1713567,
+    "sha256": "524d17c2402646d536bb1a07d515d1bb421e8e9e946b2ccc03a945c316673bd5",
+    "parts": [
+      "21_continuous_initial.png.part000",
+      "21_continuous_initial.png.part001",
+      "21_continuous_initial.png.part002"
+    ]
+  },
+  {
+    "file": "22_continuous_later.png",
+    "size": 1714405,
+    "sha256": "5512082c6b6ba52de1c5e34d8f44c2f6b82e4a7170b78fcb9b1446a9003eaf88",
+    "parts": [
+      "22_continuous_later.png.part000",
+      "22_continuous_later.png.part001",
+      "22_continuous_later.png.part002"
+    ]
+  },
+  {
+    "file": "23_graph_selected_ply.png",
+    "size": 1724729,
+    "sha256": "3ae159f5f7c0a69cdae64283b5cf7ca06ce94fbf3c0f5acf5697dc3995d4ad4a",
+    "parts": [
+      "23_graph_selected_ply.png.part000",
+      "23_graph_selected_ply.png.part001",
+      "23_graph_selected_ply.png.part002"
+    ]
+  },
+  {
+    "file": "24_clipboard_confirmation.png",
+    "size": 1473389,
+    "sha256": "f64fc57b7f1f543146068f0303f9d6ae27b43e97cca27f345ebdce4855b61538",
+    "parts": [
+      "24_clipboard_confirmation.png.part000",
+      "24_clipboard_confirmation.png.part001",
+      "24_clipboard_confirmation.png.part002"
+    ]
+  },
+  {
+    "file": "25_clipboard_final_checkmate.png",
+    "size": 1757565,
+    "sha256": "dc82179ed233e942f6d76e6ad646699c1583a2e3c8ebc7c738a6c9a27f3d9a99",
+    "parts": [
+      "25_clipboard_final_checkmate.png.part000",
+      "25_clipboard_final_checkmate.png.part001",
+      "25_clipboard_final_checkmate.png.part002"
+    ]
+  },
+  {
+    "file": "26_clipboard_previous_analysis.png",
+    "size": 1794110,
+    "sha256": "2e997354d8fd5221251f310e06459f492d20609c866a60d970c928f8adf028a8",
+    "parts": [
+      "26_clipboard_previous_analysis.png.part000",
+      "26_clipboard_previous_analysis.png.part001",
+      "26_clipboard_previous_analysis.png.part002"
+    ]
+  },
+  {
+    "file": "27_clipboard_replace_confirmation.png",
+    "size": 1047411,
+    "sha256": "1cc879e6759939a6d4e752ff9b064ba6dfb0fa4a161e15401fdd03d620dd04d3",
+    "parts": [
+      "27_clipboard_replace_confirmation.png.part000",
+      "27_clipboard_replace_confirmation.png.part001"
+    ]
+  },
+  {
+    "file": "28_clipboard_import_error.png",
+    "size": 1037348,
+    "sha256": "ec044d31b60799c3258b6e96a52d648f4c8df4626f95390a97c6e6280d990edb",
+    "parts": [
+      "28_clipboard_import_error.png.part000",
+      "28_clipboard_import_error.png.part001"
+    ]
+  },
+  {
+    "file": "29_clipboard_restored_final.png",
+    "size": 1757443,
+    "sha256": "5b95bde0c1c942720e94cecde8c5a33191359a1f9025f2b77365427841764d85",
+    "parts": [
+      "29_clipboard_restored_final.png.part000",
+      "29_clipboard_restored_final.png.part001",
+      "29_clipboard_restored_final.png.part002"
+    ]
+  },
+  {
+    "file": "30_clipboard_streaming_analysis.png",
+    "size": 1788695,
+    "sha256": "8bb5cc22c56cea6ff0211f32c7c9b7630476e3da99c46ae87092af00069655c2",
+    "parts": [
+      "30_clipboard_streaming_analysis.png.part000",
+      "30_clipboard_streaming_analysis.png.part001",
+      "30_clipboard_streaming_analysis.png.part002"
+    ]
+  },
+  {
+    "file": "31_legal_pawn_highlight.png",
+    "size": 1708402,
+    "sha256": "d95c885eb7535272594690ea0ea588c45a652849a613c1c08ef1b16b0488188c",
+    "parts": [
+      "31_legal_pawn_highlight.png.part000",
+      "31_legal_pawn_highlight.png.part001",
+      "31_legal_pawn_highlight.png.part002"
+    ]
+  },
+  {
+    "file": "32_legal_rook_capture.png",
+    "size": 1526558,
+    "sha256": "97708130363a761a9222051ad0714433d5acf5296b8a8f717117c695f09b42d7",
+    "parts": [
+      "32_legal_rook_capture.png.part000",
+      "32_legal_rook_capture.png.part001",
+      "32_legal_rook_capture.png.part002"
+    ]
+  },
+  {
+    "file": "33_legal_pinned_piece.png",
+    "size": 1548581,
+    "sha256": "aed47cc965d2e4e5ef4ec6df7c479ae9c382ab91709ce89a78212a5bd1d41d67",
+    "parts": [
+      "33_legal_pinned_piece.png.part000",
+      "33_legal_pinned_piece.png.part001",
+      "33_legal_pinned_piece.png.part002"
+    ]
+  },
+  {
+    "file": "34_legal_drop_highlight.png",
+    "size": 1273139,
+    "sha256": "6fe3400b18f52436d64db7a396f81839f96b8d93f8e2bc4b008f4ad85dc3a4aa",
+    "parts": [
+      "34_legal_drop_highlight.png.part000",
+      "34_legal_drop_highlight.png.part001",
+      "34_legal_drop_highlight.png.part002"
+    ]
+  },
+  {
+    "file": "35_legal_gote_highlight.png",
+    "size": 1714726,
+    "sha256": "8a4966a083a534abbf5200c09b05a3aa035f6a65f7c104940ae458563c8e7d92",
+    "parts": [
+      "35_legal_gote_highlight.png.part000",
+      "35_legal_gote_highlight.png.part001",
+      "35_legal_gote_highlight.png.part002"
+    ]
+  },
+  {
+    "file": "36_archive_empty.png",
+    "size": 129990,
+    "sha256": "dd74f2205adaa0ce1ef4e10a65fc43202e055a218f592239ee8f13bd83f6b9fb",
+    "parts": [
+      "36_archive_empty.png.part000"
+    ]
+  },
+  {
+    "file": "37_archive_list.png",
+    "size": 250779,
+    "sha256": "13fc16e217dc2bc62752a10f8fa2131180994e6c199f276dc1007c5fc9650d17",
+    "parts": [
+      "37_archive_list.png.part000"
+    ]
+  },
+  {
+    "file": "38_archive_reopened_study.png",
+    "size": 1784532,
+    "sha256": "a2e539afbdeb49f24778a03cc4819dd7767a4564b698eab8525c90fbbfd64b77",
+    "parts": [
+      "38_archive_reopened_study.png.part000",
+      "38_archive_reopened_study.png.part001",
+      "38_archive_reopened_study.png.part002"
+    ]
+  },
+  {
+    "file": "39_archive_match_study.png",
+    "size": 1737281,
+    "sha256": "ab74d1577df02cef460ba1811651010d74867c3d01844f635e40dd87d5d767da",
+    "parts": [
+      "39_archive_match_study.png.part000",
+      "39_archive_match_study.png.part001",
+      "39_archive_match_study.png.part002"
+    ]
+  },
+  {
+    "file": "40_archive_restored.png",
+    "size": 258390,
+    "sha256": "bd6395318a03a6f7ddd94a5ff544518b457487c28994152d6871248b5936370b",
+    "parts": [
+      "40_archive_restored.png.part000"
+    ]
+  },
+  {
+    "file": "41_home_red_gold.png",
+    "size": 2313535,
+    "sha256": "930f3c8edc7c5583dbb6dbacb67edb236029c09a857570427f2bb57130f8ae77",
+    "parts": [
+      "41_home_red_gold.png.part000",
+      "41_home_red_gold.png.part001",
+      "41_home_red_gold.png.part002",
+      "41_home_red_gold.png.part003"
+    ]
+  },
+  {
+    "file": "42_home_settings.png",
+    "size": 961079,
+    "sha256": "595c710b4b0774c44e8a5e6d6d5db77f51d565c74a674f73fd19deced7e31d2c",
+    "parts": [
+      "42_home_settings.png.part000",
+      "42_home_settings.png.part001"
+    ]
+  },
+  {
+    "file": "42_match_settings.png",
+    "size": 593392,
+    "sha256": "a10e8cb30840375b9e810b490552dc8bc0d839137b3836ce6eadc734237e005e",
+    "parts": [
+      "42_match_settings.png.part000"
+    ]
+  },
+  {
+    "file": "43_gote_match.png",
+    "size": 1889027,
+    "sha256": "0ab795892474e923360f3d85d5a7e50a774728098573e576f13cf0341caa2dcd",
+    "parts": [
+      "43_gote_match.png.part000",
+      "43_gote_match.png.part001",
+      "43_gote_match.png.part002",
+      "43_gote_match.png.part003"
+    ]
+  },
+  {
+    "file": "44_ads_study_initial.png",
+    "size": 1713028,
+    "sha256": "bcba3283d11435576cc82797b1f0443ac1afad87c6b0a43e3f65eb1a680eccd3",
+    "parts": [
+      "44_ads_study_initial.png.part000",
+      "44_ads_study_initial.png.part001",
+      "44_ads_study_initial.png.part002"
+    ]
+  },
+  {
+    "file": "45_ads_study_scrolled.png",
+    "size": 746950,
+    "sha256": "dd38d4bad52c1a6aca69f25c0a4d081639d936c53f4cf852b85a57a9a921fe64",
+    "parts": [
+      "45_ads_study_scrolled.png.part000",
+      "45_ads_study_scrolled.png.part001"
+    ]
+  },
+  {
+    "file": "46_ads_home.png",
+    "size": 1170476,
+    "sha256": "892c01a0595f91dd6ae353455422bea2a5a842abcfd137555010d7250c8ea8ce",
+    "parts": [
+      "46_ads_home.png.part000",
+      "46_ads_home.png.part001"
+    ]
+  },
+  {
+    "file": "47_ads_match.png",
+    "size": 1115915,
+    "sha256": "932095163cffe0512ef10b03bc6471b3f7aeea7a3f2b99f73a6e4019e0e756e3",
+    "parts": [
+      "47_ads_match.png.part000",
+      "47_ads_match.png.part001"
+    ]
+  },
+  {
+    "file": "48_ads_archive.png",
+    "size": 180101,
+    "sha256": "2b9558d95c634bc011d90c460e5178e482ac647788877ed0b7a5e68c94cd5291",
+    "parts": [
+      "48_ads_archive.png.part000"
+    ]
+  },
+  {
+    "file": "49_ads_official_sdk.png",
+    "size": 1167028,
+    "sha256": "65c53991b849ed3abd1b1d218475f85fb9815fd8e4e2598d148318b50c3cac52",
+    "parts": [
+      "49_ads_official_sdk.png.part000",
+      "49_ads_official_sdk.png.part001"
+    ]
+  },
+  {
+    "file": "50_analysis_accounts.png",
+    "size": 251416,
+    "sha256": "a54c210c602c97041362e1be925ef1d34a7f1c9aff8859e109c0c044cf08fd90",
+    "parts": [
+      "50_analysis_accounts.png.part000"
+    ]
+  },
+  {
+    "file": "50_coffee_offer.png",
+    "size": 1241676,
+    "sha256": "97c8fc7cf136929eb1588a27242a827352758dd34da7dd8610b11a0b3301e9c7",
+    "parts": [
+      "50_coffee_offer.png.part000",
+      "50_coffee_offer.png.part001",
+      "50_coffee_offer.png.part002"
+    ]
+  },
+  {
+    "file": "50_mode_selection_online.png",
+    "size": 2312385,
+    "sha256": "972f061bf857d9193fd8b76e2351211a3328320915f8ac83fa32c62727f7d4de",
+    "parts": [
+      "50_mode_selection_online.png.part000",
+      "50_mode_selection_online.png.part001",
+      "50_mode_selection_online.png.part002",
+      "50_mode_selection_online.png.part003"
+    ]
+  },
+  {
+    "file": "50_variation_65_0.png",
+    "size": 386281,
+    "sha256": "e377c40661212438118f57b331bdd60720794c92cf4f86e2adb2e92534931ace",
+    "parts": [
+      "50_variation_65_0.png.part000"
+    ]
+  },
+  {
+    "file": "50_variation_65_1.png",
+    "size": 386281,
+    "sha256": "e377c40661212438118f57b331bdd60720794c92cf4f86e2adb2e92534931ace",
+    "parts": [
+      "50_variation_65_1.png.part000"
+    ]
+  },
+  {
+    "file": "50_variation_65_2.png",
+    "size": 391149,
+    "sha256": "e2477bc45c565c24a71b91302d910bae616ae80a8f5be293785bc556c2c5049a",
+    "parts": [
+      "50_variation_65_2.png.part000"
+    ]
+  },
+  {
+    "file": "50_variation_line.png",
+    "size": 370560,
+    "sha256": "7cde9d67b81042a86d83de9db654240c37693c0589d8094cfefef02c2006b594",
+    "parts": [
+      "50_variation_line.png.part000"
+    ]
+  },
+  {
+    "file": "51_analysis_summary.png",
+    "size": 423906,
+    "sha256": "8757981e1f19c9b1d0ab9642387050710e01d147c822e6ae9e22f563c372603c",
+    "parts": [
+      "51_analysis_summary.png.part000"
+    ]
+  },
+  {
+    "file": "51_coffee_purchased.png",
+    "size": 1265467,
+    "sha256": "2710de957bca432c13a0f9757547f42c7126d585dc2ea5dcbaf6e4aeee7a1592",
+    "parts": [
+      "51_coffee_purchased.png.part000",
+      "51_coffee_purchased.png.part001",
+      "51_coffee_purchased.png.part002"
+    ]
+  },
+  {
+    "file": "51_online_lobby.png",
+    "size": 1439637,
+    "sha256": "3ef441f45d5baa088c7494ed45066ec5fd762812ed1d8198bf1c8c7ed0767ba4",
+    "parts": [
+      "51_online_lobby.png.part000",
+      "51_online_lobby.png.part001",
+      "51_online_lobby.png.part002"
+    ]
+  },
+  {
+    "file": "51a_analysis_form_balance.png",
+    "size": 263337,
+    "sha256": "641026622ebd812c40dd6ae82188c607fc0dce4d0e08390cb210f626fd3e3866",
+    "parts": [
+      "51a_analysis_form_balance.png.part000"
+    ]
+  },
+  {
+    "file": "51b_analysis_trend_months.png",
+    "size": 231457,
+    "sha256": "ceaf98b52ca588426e5273566dc2b7f63b355c9bb2c3f2aeab3b95b466732921",
+    "parts": [
+      "51b_analysis_trend_months.png.part000"
+    ]
+  },
+  {
+    "file": "52_analysis_sides_moves.png",
+    "size": 248122,
+    "sha256": "8c0a4942f79620d100297e0bde64a2514322a05d2c49bb9f93102e01f5de6327",
+    "parts": [
+      "52_analysis_sides_moves.png.part000"
+    ]
+  },
+  {
+    "file": "52_coffee_startup_offer.png",
+    "size": 1270440,
+    "sha256": "369670497a5167902ed68d55624044b7820dda954312578b09d37750385239fd",
+    "parts": [
+      "52_coffee_startup_offer.png.part000",
+      "52_coffee_startup_offer.png.part001",
+      "52_coffee_startup_offer.png.part002"
+    ]
+  },
+  {
+    "file": "52_online_game.png",
+    "size": 1962403,
+    "sha256": "054d38a8c4f1ba3bfb76612fead5dba0178f4918682677d2f7609a305c6b6762",
+    "parts": [
+      "52_online_game.png.part000",
+      "52_online_game.png.part001",
+      "52_online_game.png.part002",
+      "52_online_game.png.part003"
+    ]
+  },
+  {
+    "file": "52a_analysis_reasons_strength.png",
+    "size": 229434,
+    "sha256": "9c3de7d4b407961a5187ae24e8fd8a104b34b18710614d3bcb11dc16ec149a1b",
+    "parts": [
+      "52a_analysis_reasons_strength.png.part000"
+    ]
+  },
+  {
+    "file": "52b_analysis_time_openings.png",
+    "size": 258379,
+    "sha256": "9d0d72388c13a969a417f796d0efd7b4f93c2abea1fafa4b45c6c2fe4c97b48d",
+    "parts": [
+      "52b_analysis_time_openings.png.part000"
+    ]
+  },
+  {
+    "file": "52c_analysis_formations.png",
+    "size": 312678,
+    "sha256": "494f3b7ba5415e7cf7d7ae3911e3da7110b40eb1d92b8ffca2a50c57025865a5",
+    "parts": [
+      "52c_analysis_formations.png.part000"
+    ]
+  },
+  {
+    "file": "52d_analysis_strategies.png",
+    "size": 308582,
+    "sha256": "16bfeac8fdf5664a650924050f1d72e629e10d1db92b9f359baaa48a70dc45f0",
+    "parts": [
+      "52d_analysis_strategies.png.part000"
+    ]
+  },
+  {
+    "file": "53_analysis_events.png",
+    "size": 355645,
+    "sha256": "e1036104995ed574b10e9b8580591e480f0caaf7e0582eb146ef1afa92509143",
+    "parts": [
+      "53_analysis_events.png.part000"
+    ]
+  },
+  {
+    "file": "53_online_result.png",
+    "size": 1620003,
+    "sha256": "9a648ebcf108d9f2f32d11e77b791d3eafc64bec24a9a39d7e8db540f0c90b46",
+    "parts": [
+      "53_online_result.png.part000",
+      "53_online_result.png.part001",
+      "53_online_result.png.part002"
+    ]
+  },
+  {
+    "file": "54_analysis_event_filter.png",
+    "size": 367130,
+    "sha256": "3e00a8ee754d293b3cc75df154356f9a916fd3214c578fd7e02bc3acea796cf4",
+    "parts": [
+      "54_analysis_event_filter.png.part000"
+    ]
+  },
+  {
+    "file": "54_online_rematch_flipped.png",
+    "size": 1958835,
+    "sha256": "73dad4b280356dea094ab969eb1ef1d175e689eb865a8609a63f6ac5970fcaa7",
+    "parts": [
+      "54_online_rematch_flipped.png.part000",
+      "54_online_rematch_flipped.png.part001",
+      "54_online_rematch_flipped.png.part002",
+      "54_online_rematch_flipped.png.part003"
+    ]
+  },
+  {
+    "file": "54a_analysis_style_filter.png",
+    "size": 395685,
+    "sha256": "93ca794752cda2d64265a2e34642447d2fffafe40c432fb1109b5ae3ecf568a8",
+    "parts": [
+      "54a_analysis_style_filter.png.part000"
+    ]
+  },
+  {
+    "file": "55_analysis_detail.png",
+    "size": 354284,
+    "sha256": "40af9deda55f80362b7986fea541a739544cb3be76ac067d05ce2240cda2285c",
+    "parts": [
+      "55_analysis_detail.png.part000"
+    ]
+  },
+  {
+    "file": "55_online_room_code.png",
+    "size": 1390854,
+    "sha256": "e27c2679d1756327041ed5672b383e0ce2de696e639e96c6d4c2d1ede12244c2",
+    "parts": [
+      "55_online_room_code.png.part000",
+      "55_online_room_code.png.part001",
+      "55_online_room_code.png.part002"
+    ]
+  },
+  {
+    "file": "56_graph_sweep_running.png",
+    "size": 1759519,
+    "sha256": "5b6f7ca902864d922632066a7aa69d8513c9361edd7af706e277cd129748e2cb",
+    "parts": [
+      "56_graph_sweep_running.png.part000",
+      "56_graph_sweep_running.png.part001",
+      "56_graph_sweep_running.png.part002"
+    ]
+  },
+  {
+    "file": "56_online_account.png",
+    "size": 348111,
+    "sha256": "cfc0f574f1dbeff548c3b5376dc03bd6c1ea8ff5ebc5b66f0ebc0cef103f052b",
+    "parts": [
+      "56_online_account.png.part000"
+    ]
+  },
+  {
+    "file": "57_graph_sweep_complete.png",
+    "size": 1795472,
+    "sha256": "4e084bddce1c02f51912e87ceffc926b6a740da792500e71554e71aa378b0b63",
+    "parts": [
+      "57_graph_sweep_complete.png.part000",
+      "57_graph_sweep_complete.png.part001",
+      "57_graph_sweep_complete.png.part002"
+    ]
+  },
+  {
+    "file": "57_online_room_page.png",
+    "size": 1397631,
+    "sha256": "bec3cd4bedd5e0de4f5be1c03aea6b1ab4483e9e0fc74735ec17a569a889d59f",
+    "parts": [
+      "57_online_room_page.png.part000",
+      "57_online_room_page.png.part001",
+      "57_online_room_page.png.part002"
+    ]
+  },
+  {
+    "file": "58_online_bot_wait.png",
+    "size": 1948917,
+    "sha256": "ad9207c7836c0027cc68174191724457184cdb1e96c6e797a694e2104a0492bf",
+    "parts": [
+      "58_online_bot_wait.png.part000",
+      "58_online_bot_wait.png.part001",
+      "58_online_bot_wait.png.part002",
+      "58_online_bot_wait.png.part003"
+    ]
+  },
+  {
+    "file": "59_online_bot_game.png",
+    "size": 1952569,
+    "sha256": "a3e45064b239c6a2baf39f6ade8c177330e59c627f35b829e8e3dea68c8b1371",
+    "parts": [
+      "59_online_bot_game.png.part000",
+      "59_online_bot_game.png.part001",
+      "59_online_bot_game.png.part002",
+      "59_online_bot_game.png.part003"
+    ]
+  },
+  {
+    "file": "60_move_tween.png",
+    "size": 1787270,
+    "sha256": "5325e7ac7c0a64affda5034d124ecb23b8a036b7cec9aea18b40a8ed9f412a5e",
+    "parts": [
+      "60_move_tween.png.part000",
+      "60_move_tween.png.part001",
+      "60_move_tween.png.part002"
+    ]
+  },
+  {
+    "file": "61_capture_flight.png",
+    "size": 1889990,
+    "sha256": "8dba74d144167a11aa3cd0739790613aa37bef6c06965b28caaa0316f5e94246",
+    "parts": [
+      "61_capture_flight.png.part000",
+      "61_capture_flight.png.part001",
+      "61_capture_flight.png.part002",
+      "61_capture_flight.png.part003"
+    ]
+  },
+  {
+    "file": "62_promotion_flip.png",
+    "size": 1876861,
+    "sha256": "f81287beae7e26babb43ce1b19d622cda2c8208133bc47f5779b162d907173b8",
+    "parts": [
+      "62_promotion_flip.png.part000",
+      "62_promotion_flip.png.part001",
+      "62_promotion_flip.png.part002",
+      "62_promotion_flip.png.part003"
+    ]
+  },
+  {
+    "file": "63_check_banner.png",
+    "size": 1798706,
+    "sha256": "05962f5c721df58edf1da9029f5c988b1f71293ea5f12066bab6b21302f65b86",
+    "parts": [
+      "63_check_banner.png.part000",
+      "63_check_banner.png.part001",
+      "63_check_banner.png.part002"
+    ]
+  },
+  {
+    "file": "64_match_start.png",
+    "size": 1791745,
+    "sha256": "4420c77c13953d888c60fe21f557f76d59610a78b0f8ddabcd41e4d19cf955db",
+    "parts": [
+      "64_match_start.png.part000",
+      "64_match_start.png.part001",
+      "64_match_start.png.part002"
+    ]
+  },
+  {
+    "file": "65_match_win.png",
+    "size": 1690128,
+    "sha256": "9ce3420ed19c42f856c45150a03eccaa77cb043c035ac1f0982b6f2c96274d13",
+    "parts": [
+      "65_match_win.png.part000",
+      "65_match_win.png.part001",
+      "65_match_win.png.part002"
+    ]
+  },
+  {
+    "file": "66_layout_endgame_tint.png",
+    "size": 1769546,
+    "sha256": "2d80c90ec820313c95878ba42c0d2a7b4956b1d164330d0ca17a02da1cdaedb7",
+    "parts": [
+      "66_layout_endgame_tint.png.part000",
+      "66_layout_endgame_tint.png.part001",
+      "66_layout_endgame_tint.png.part002"
+    ]
+  }
+]
